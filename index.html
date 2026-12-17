@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aash Shah · Embedded Engineer</title>
+<meta name="claude:search" content="A personal portfolio website for an embedded firmware engineer, with a 3D circuit board in the hero, a live oscilloscope panel, a multimeter readout of key figures and a skills pinout drawn like a chip. Visitors scroll through projects, an experience timing diagram, education and contact details, and can switch between light and dark modes. It looks like a PCB and lab bench, with copper traces and electrical symbols in the background.">
+<meta name="description" content="Aash Shah, embedded engineer. Firmware for STM32, nRF, ESP, Raspberry Pi and Arduino, from concept to working prototype.">
+<meta name="theme-color" content="#1b1b1b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+/* Pick the theme before paint: viewer's attribute, then saved choice, then system setting */
+(function(){var r=document.documentElement;if(r.dataset.theme)return;var t=null;try{t=localStorage.getItem('as-theme')}catch(e){}
+if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.dataset.theme=t})();
+(function(){var p=null;try{p=localStorage.getItem('as-palette')}catch(e){}document.documentElement.dataset.palette=p||'black'})();
+</script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<header class="nav" id="top">
+  <a class="logo" href="#home" aria-label="Aash Shah, home">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="9" width="22" height="22" rx="3"/><g class="pins"><path d="M14 4v5M20 4v5M26 4v5M14 31v5M20 31v5M26 31v5M4 14h5M4 20h5M4 26h5M31 14h5M31 20h5M31 26h5"/></g><text x="20" y="24.5">AS</text></svg>
+    <span>Aash Shah</span>
+  </a>
+  <nav class="links" aria-label="Sections">
+    <a href="#about">About</a><a href="#skills">Skills</a><a href="#projects">Projects</a><a href="#freelance">Freelance</a><a href="#experience">Experience</a><a href="#education">Education</a><a href="#contact">Contact</a>
+  </nav>
+  <div class="pal">
+    <button class="pal-btn" id="palBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="palMenu" aria-label="Choose a board colour"><span class="dot"></span></button>
+    <div class="pal-menu" id="palMenu" hidden>
+      <p>Board colour</p>
+      <button type="button" data-p="green" style="--m:#0b6e4f;--a:#d98a3d">Soldermask green</button>
+      <button type="button" data-p="blue" style="--m:#1f4fa8;--a:#d98a3d">Blueprint blue</button>
+      <button type="button" data-p="black" style="--m:#1b1b1b;--a:#d4ac45">Matte black and gold</button>
+      <button type="button" data-p="purple" style="--m:#5b2a86;--a:#e0aa4a">Prototype purple</button>
+    </div>
+  </div>
+  <button class="toggle" id="themeBtn" type="button" aria-label="Switch light and dark mode">
+    <span class="sw"><span class="knob"></span></span><span class="lbl" id="themeLbl">Dark</span>
+  </button>
+  <button class="menu" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="hero" id="home">
+  <div class="hero-text">
+    <p class="status"><span class="led"></span>Associate Firmware Engineer at IISc, Bengaluru</p>
+    <h1>Aash Shah</h1>
+    <p class="role">I write firmware that makes hardware behave.</p>
+    <p class="lede">Bare metal and RTOS firmware on STM32, nRF52 and ESP32, low power design and board bring-up. 3.5 years of taking devices from first power-up to deployment. Now looking for embedded roles in aerospace, defence, IoT and deep tech.</p>
+    <div class="cta">
+      <a class="btn primary" href="#projects">See my projects</a>
+      <a class="btn" href="#contact">Get in touch</a>
+    </div>
+  </div>
+  <div class="hero-3d" id="board3d" aria-label="A 3D circuit board with a microcontroller, components and moving signals">
+    <svg class="fallback-chip" viewBox="0 0 200 200" aria-hidden="true"><rect x="50" y="50" width="100" height="100" rx="8"/><text x="100" y="106">MCU</text></svg>
+    <p class="hint">Move your pointer to tilt the board</p>
+  </div>
+</section>
+
+<!-- BENCH: scope + multimeter -->
+<section class="bench" aria-label="Lab bench">
+  <div class="wrap bench-grid">
+    <figure class="scope">
+      <div class="scope-top">
+        <span class="brand">DSO · 4CH · 100 MHz</span>
+        <span class="run" id="runLbl">RUN</span>
+      </div>
+      <div class="screen">
+        <canvas id="scope" aria-label="Oscilloscope showing a sine wave, a PWM signal and a decoded UART frame"></canvas>
+        <div class="readout" id="readout"></div>
+      </div>
+      <div class="scope-ctrl" role="group" aria-label="Scope channels">
+        <button type="button" class="ch c1 on" data-ch="0" aria-pressed="true">CH1 ADC</button>
+        <button type="button" class="ch c2 on" data-ch="1" aria-pressed="true">CH2 PWM</button>
+        <button type="button" class="ch c3 on" data-ch="2" aria-pressed="true">CH3 UART</button>
+        <button type="button" class="ch c4" data-ch="3" aria-pressed="false">CH4 I2C</button>
+        <button type="button" class="ch stop" id="stopBtn" aria-pressed="false">Stop</button>
+      </div>
+    </figure>
+    <figure class="dmm" aria-label="Multimeter showing key figures">
+      <div class="dmm-lcd"><svg id="seg" viewBox="0 0 220 80" aria-hidden="true"></svg><div class="dmm-unit" id="dmmUnit"></div></div>
+      <p class="dmm-cap" id="dmmCap" aria-live="polite"></p>
+      <div class="dmm-dial">
+        <button type="button" class="knob" id="dmmKnob" aria-label="Turn the dial to the next reading"><span class="pointer"></span></button>
+        <ul class="modes" id="dmmModes"></ul>
+      </div>
+      <div class="jacks" aria-hidden="true"><i class="j1"></i><i class="j2"></i><i class="j3"></i></div>
+    </figure>
+  </div>
+</section>
+
+<!-- ABOUT: datasheet -->
+<section class="sec" id="about">
+  <div class="wrap about">
+    <div class="sheet">
+      <div class="sheet-head"><span>Datasheet</span><span>AS-EMB-2023 · Rev C</span></div>
+      <h2>Firmware engineer who counts every microamp and every clock cycle.</h2>
+      <p>I build firmware for devices that have to run for a long time without failing. At IISc I write drivers for an STM32 based insulin pump and stretched its battery life by 47%. Before that, at IIT Bombay, I took embedded products from concept to working prototype with mechanical, industrial design and software teams.</p>
+      <p>I want to bring that discipline to aerospace, defence and IoT systems, where reliability and power budgets matter just as much.</p>
+      <h3>Features</h3>
+      <ul class="features">
+        <li><b>Bare metal and RTOS</b> firmware in C and C++ on FreeRTOS and ThreadX, for ARM Cortex-M and Cortex-A</li>
+        <li><b>Low power design</b> with STOP and STANDBY modes, deep sleep and battery monitoring</li>
+        <li><b>Board bring-up and debug</b> over JTAG and SWD with GDB, OpenOCD and logic analysers</li>
+        <li><b>Buses and radios:</b> I2C, I2S, SPI, UART, USB (DFU, CDC ACM), CAN, BLE and ESP-NOW</li>
+        <li><b>Code quality:</b> MISRA, static analysis, unit tests and CI/CD pipelines</li>
+        <li><b>Hardware:</b> I read schematics and design basic to medium complexity PCBs in KiCad</li>
+      </ul>
+    </div>
+    <div class="photo placeholder">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="38" r="16"/><path d="M18 86c4-18 18-26 32-26s28 8 32 26"/></svg>
+      <span>Your photo goes here</span>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS: pinout -->
+<section class="sec alt" id="skills">
+  <div class="wrap">
+    <h2 class="sec-title">Pinout</h2>
+    <p class="sec-sub">Everything I wire into a project, grouped the way a datasheet groups its pins. Point at a pin to see where I've used it, or tap pins to highlight those projects below.</p>
+    <div class="pinout" id="pinout"></div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section class="sec" id="projects">
+  <div class="wrap">
+    <h2 class="sec-title">Projects</h2>
+    <p class="sec-sub">Firmware I've written for real hardware, from a battery powered pump to single-wire protocols and peer-to-peer radios.</p>
+    <div class="filters" id="filters" role="group" aria-label="Filter projects"></div>
+    <div class="pinbar" id="pinbar" hidden><span id="pinbarTxt"></span><button type="button" id="pinClear">Clear pins</button></div>
+    <div class="cards" id="cards"></div>
+    <p class="note">Project photos and measured results (battery life, accuracy, sample rates) can replace the drawn schematics once you send them.</p>
+  </div>
+</section>
+
+<!-- FREELANCE -->
+<section class="sec alt" id="freelance">
+  <div class="wrap">
+    <h2 class="sec-title">Building with students</h2>
+    <p class="sec-sub">Freelance projects I built while teaching electronics and coding to kids.</p>
+    <div class="cards small" id="freelanceCards"></div>
+  </div>
+</section>
+
+<!-- EXPERIENCE: timing diagram -->
+<section class="sec" id="experience">
+  <div class="wrap">
+    <h2 class="sec-title">Experience</h2>
+    <p class="sec-sub">Read it like a logic analyser capture: each line goes high while I held the role.</p>
+    <div class="timing" id="timing"></div>
+    <div class="roles" id="roles"></div>
+  </div>
+</section>
+
+<!-- EDUCATION -->
+<section class="sec alt" id="education">
+  <div class="wrap edu">
+    <div>
+      <h2 class="sec-title">Education</h2>
+      <div class="edu-card">
+        <div class="edu-top"><h3>B.Tech, Electronics and Telecommunication</h3><span class="yrs">2019 to 2023</span></div>
+        <p class="school">KJ Somaiya College of Engineering, Mumbai</p>
+        <div class="gauge" aria-label="CGPA 8.6 out of 10"><div class="fill" style="--v:86%"></div><span>CGPA 8.6 / 10</span></div>
+        <ul class="features">
+          <li>Presented my final year paper at <b>ICAETIS 2023</b></li>
+          <li>Student Co-ordinator, Training and Placement Office</li>
+          <li>Creative Head and Joint Treasurer, IETE student chapter</li>
+          <li>Networking and PR team, Alumni Cell</li>
+        </ul>
+      </div>
+    </div>
+    <div class="paper placeholder">
+      <span class="tag">Publication</span>
+      <h3>ICAETIS 2023 paper</h3>
+      <p>Add the paper's title, a one-line summary and a link here.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT: UART console -->
+<section class="sec" id="contact">
+  <div class="wrap contact">
+    <div>
+      <h2 class="sec-title">Let's build something</h2>
+      <p class="sec-sub">I'm looking for embedded roles in aerospace, defence, IoT and deep tech. I'm also happy to talk about a board that won't boot.</p>
+      <ul class="clinks">
+        <li><a href="mailto:aashwork11@gmail.com"><b>Email</b><span>aashwork11@gmail.com</span></a></li>
+        <li><a href="https://linkedin.com/in/aash-shah20" target="_blank" rel="noopener"><b>LinkedIn</b><span>linkedin.com/in/aash-shah20</span></a></li>
+        <li><a href="https://github.com/aash205" target="_blank" rel="noopener"><b>GitHub</b><span>github.com/aash205</span></a></li>
+      </ul>
+    </div>
+    <div class="term" aria-label="Serial console">
+      <div class="term-bar"><i></i><i></i><i></i><span>/dev/ttyUSB0 · 115200 8N1</span></div>
+      <pre id="term" aria-live="off"></pre>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap"><span>© <span id="yr">2026</span> Aash Shah</span><span>Designed like a lab bench, built with plain HTML, CSS and Three.js.</span><a href="#home">Back to top ↑</a></div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" defer></script>
+<script src="main.js" defer></script>
+</body>
+</html>
