@@ -33,7 +33,7 @@ const PROJECTS = [
     text: 'Firmware for a battery-powered insulin pump, built under ISO 13485 practices. Cut active current from 230mA to 75mA using sleep modes and fixed a major SPI bug between two MCUs.',
     more: 'Calibrated the force sensor on the compact-sized (CS) variant, wrote 16+ device drivers (SPI, UART, I2C, USB, QSPI, FlashFRAM, haptics, keypad, force sensor, etc.), set up a Cppcheck-based MISRA pipeline in GitHub Actions, integrated CTest/Unity, and automated force/motor/encoder test rigs in MATLAB. Contributed to design and V&V documentation.',
     url: '', note: 'Proprietary firmware, no public code' },
-  { ref: 'U2', name: 'Scalp Cooling System', kind: 'Control · RTOS', cat: ['rtos', 'control'], tags: ['STM32', 'FreeRTOS', 'PID', 'ADC', 'UART'], wave: 'cool', featured: true, img: 'img/cooling-cap.png',
+  { ref: 'U2', name: 'Scalp Cooling System', kind: 'Control · RTOS', cat: ['rtos', 'control'], tags: ['STM32', 'FreeRTOS', 'PID', 'ADC', 'UART'], wave: 'cool', featured: true, img: 'img/cooling-cap.png', zoom: 1.6,
     text: 'A dual-patient scalp cooling system that reduces hairfall from alopecia by controlling coolant flow and pressure. Implemented the PID control loop that holds scalp temperature in the 13\u201315\u00b0C range, and fixed alarm-system bugs and race conditions.',
     url: 'https://github.com/Kushal-Chandar/ScalpCoolingDevice' },
   { ref: 'U3', name: 'ART Communication Protocol', kind: 'Protocols', cat: ['protocol'], tags: ['UART', 'Single wire', 'Signalling'], wave: 'code', featured: true,
@@ -708,7 +708,7 @@ safe('projects', () => {
     battery: x => .3 + .5 * Math.exp(-x * 1.1) * (x < .55 ? 1 : .95) - (x > .55 ? (x - .55) * .25 : 0) + ((x * 40) % 1 < .06 ? .08 : 0)
   };
   const art = (p, i) => {
-    if (p.img) return `<img src="${p.img}" alt="${p.name}" loading="lazy">`;
+    if (p.img) return `<img src="${p.img}" alt="${p.name}" loading="lazy"${p.zoom ? ` style="--z:${p.zoom}"` : ''}>`;
     const f = W[p.wave], n = 220;
     const pts = Array.from({ length: n + 1 }, (_, k) => `${(k / n * 320).toFixed(1)},${(180 - f(k / n) * 180).toFixed(1)}`).join(' ');
     const grid = Array.from({ length: 9 }, (_, k) => `<path d="M${k * 40} 0V180"/>`).join('') + Array.from({ length: 5 }, (_, k) => `<path d="M0 ${k * 45}H320"/>`).join('');

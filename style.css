@@ -415,3 +415,5 @@ main{overflow-x:clip}
 .edu-card .features{gap:14px}
 /* complete photos fill the frame; cut-outs keep .has-photo */
 .card .art.full-photo img{object-fit:cover;object-position:75% 50%;translate:none;scale:none}
+/* zoom: in the project data enlarges a tall cut-out, keeping its top in view */
+.card .art.has-photo img{transform:scale(var(--z,1));transform-origin:50% 4%}
