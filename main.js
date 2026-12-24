@@ -71,8 +71,8 @@ const SIDE_PROJECTS = [
     text: 'A wearable knee angle tracker for physiotherapy patients. Two ESP nodes with BNO085 IMUs communicate over ESP-NOW, and a web app tracks the joint angle and counts repetitions.' },
   { name: 'Smart Walker for the Elderly', tags: ['Fall detection', 'Heart rate', 'SpO2', 'CO2'],
     text: 'An assistive walker that detects falls and monitors vital signs, including heart rate, SpO2 and CO2.' },
-  { name: 'VibeGuard', tags: ['ADC', 'High-brightness LED', 'Outdoor safety'],
-    text: 'A deterrent stick designed to ward off reptiles and other animals, especially during hiking. A large built-in LED light helps the user see the path in the dark.' }
+  { name: 'VibeGuard', tags: ['Ultrasonic', 'Vibration', 'ADC', 'High-brightness LED'],
+    text: 'A hiking stick that wards off reptiles and other animals using vibration and ultrasonic frequencies. A large built-in LED light helps the user see the path in the dark.' }
 ];
 
 const ROLES = [
