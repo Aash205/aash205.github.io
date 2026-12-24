@@ -112,6 +112,7 @@ safe('nav', () => {
   addEventListener('scroll', prog, { passive: true }); addEventListener('resize', prog); prog();
   menu.addEventListener('click', () => { const o = links.classList.toggle('open'); menu.setAttribute('aria-expanded', o); });
   $$('a', links).forEach(a => a.addEventListener('click', shut));
+  matchMedia('(min-width:1121px)').addEventListener('change', shut); // same width as the menu breakpoint in style.css
   const map = new Map($$('a', links).map(a => [a.getAttribute('href').slice(1), a]));
   const navIO = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { map.forEach(a => a.classList.remove('act')); map.get(e.target.id)?.classList.add('act'); }
@@ -735,12 +736,20 @@ safe('timing', () => {
   const fmt = ([y, m]) => `${MONTHS[m - 1]} ${y}`;
   const rows = ROLES.map((r, i) => {
     const a = ym(r.from), b = r.to ? ym(r.to) + 1 / 12 : tNow;
-    return `<div class="trow"><span class="sig">${r.sig}</span><div class="lane"><button type="button" class="pulse${r.to ? '' : ' live'}" data-i="${i}" style="--c:var(${r.c});left:${pct(a)}%;width:${pct(b) - pct(a)}%" aria-label="${r.title} at ${r.org}">${r.title}</button></div></div>`;
+    return `<div class="trow"><span class="sig">${r.sig}</span><div class="lane"><button type="button" class="pulse${r.to ? '' : ' live'}" data-i="${i}" style="--c:var(${r.c});left:${pct(a)}%;width:${pct(b) - pct(a)}%" aria-label="${r.title} at ${r.org}"><span>${r.title}</span></button></div></div>`;
   }).join('');
   let ticks = ''; for (let y = 2022; y <= Math.floor(T1); y++) ticks += `<span style="left:${pct(y)}%">${y}</span>`;
   tl.innerHTML = rows + `<div class="axis">${ticks}</div>`;
   rl.innerHTML = ROLES.map((r, i) => `<article class="rcard rv${i < 2 ? ' big' : ''}" id="role${i}" style="--c:var(${r.c})" data-k="${(r.org + ' ' + r.title + ' ' + r.pts.join(' ')).toLowerCase().replace(/"/g, '')}"><div class="when">${fmt(r.from)} to ${r.to ? fmt(r.to) : 'now'}</div><h3>${r.title}</h3><div class="org">${r.org}${r.small ? ` <small>${r.small}</small>` : ''}</div>${r.before ? `<div class="before">Earlier: ${r.before}</div>` : ''}<ul>${r.pts.map(t => `<li>${t}</li>`).join('')}</ul></article>`).join('');
   const sel = i => { $$('.pulse', tl).forEach(p => p.classList.toggle('sel', +p.dataset.i === i)); $$('.rcard', rl).forEach((c, j) => c.classList.toggle('sel', j === i)); };
+  // a label too long for its bar sits beside it, on the side with more room
+  const place = () => $$('.pulse', tl).forEach(p => {
+    p.classList.remove('out-l', 'out-r');
+    if (p.firstElementChild.scrollWidth <= p.clientWidth) return;
+    const left = p.offsetLeft, right = p.parentNode.clientWidth - left - p.offsetWidth;
+    p.classList.add(left > right ? 'out-l' : 'out-r');
+  });
+  const laneRO = new ResizeObserver(place); laneRO.observe(tl); document.fonts?.ready.then(place);
   tl.addEventListener('click', e => { const p = e.target.closest('.pulse'); if (p) { sel(+p.dataset.i); $('#role' + p.dataset.i).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); } });
   tl.addEventListener('pointerover', e => { const p = e.target.closest('.pulse'); if (p) sel(+p.dataset.i); });
 });

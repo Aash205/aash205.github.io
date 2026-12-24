@@ -39,7 +39,7 @@ The project follows a component-based architecture with all customization centra
 ## Important Implementation Details
 
 - The site uses Tailwind CSS v4 with the Vite plugin configuration
-- No linting or testing framework is currently configured
+- Playwright tests in `tests/` check the responsive layout of the deployed static page (`npm test`, uses installed Chrome). No linting is configured
 - All components are in `.astro` format (not React/Vue/etc)
 - The project uses IBM Plex Mono font loaded from Google Fonts
 - Social links in the config are all optional and will conditionally render
