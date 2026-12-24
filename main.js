@@ -600,7 +600,7 @@ safe('projects', () => {
       <g stroke="rgba(224,138,60,.45)" stroke-width="3" fill="none"><path d="M0 ${30 + i * 9}H${60 + i * 10}l30 30H320"/><circle cx="${60 + i * 10}" cy="${30 + i * 9}" r="5"/></g>
       <polyline points="${pts}" fill="none" stroke="rgba(242,211,58,.35)" stroke-width="7" vector-effect="non-scaling-stroke"/>
       <polyline points="${pts}" fill="none" stroke="#f9e889" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
-    </svg><span class="art-tag">Add a photo</span>`;
+    </svg><span class="art-tag">Photo coming soon</span>`;
   };
   const gh = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.5 7.5 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.8-3.6 4 .3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 0z"/></svg>';
   wrap.innerHTML = PROJECTS.map((p, i) => `<article class="card rv${p.featured ? ' featured' : ''}" data-cat="${p.cat.join(' ')}" data-k="${(p.name + ' ' + p.tags.join(' ') + ' ' + p.text).toLowerCase().replace(/"/g, '')}">
@@ -617,7 +617,7 @@ safe('projects', () => {
     $$('.card', wrap).forEach(c => c.classList.toggle('hide', b.dataset.f !== 'all' && !c.dataset.cat.split(' ').includes(b.dataset.f)));
   });
   $('#freelanceCards').innerHTML = FREELANCE.map((f, i) => `<article class="card rv">
-    <div class="art placeholder-art"><svg viewBox="0 0 100 60" aria-hidden="true"><rect x="30" y="14" width="40" height="30" rx="4"/><circle cx="50" cy="29" r="8"/><path d="M38 14l4-6h16l4 6"/></svg><span>Photo goes here</span></div>
+    <div class="art placeholder-art"><svg viewBox="0 0 100 60" aria-hidden="true"><rect x="30" y="14" width="40" height="30" rx="4"/><circle cx="50" cy="29" r="8"/><path d="M38 14l4-6h16l4 6"/></svg><span>Photo coming soon</span></div>
     <div class="body"><div class="ref">F${i + 1} · Built with students</div><h3>${f.name}</h3><p>${f.text}</p><ul class="tags">${f.tags.map(t => `<li>${t}</li>`).join('')}</ul></div></article>`).join('');
   if (finePointer && !reduce) $$('.card').forEach(c => {
     c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; c.style.transform = `rotateX(${-y * 7}deg) rotateY(${x * 9}deg) translateZ(6px)`; });
