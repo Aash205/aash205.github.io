@@ -57,7 +57,7 @@ const PROJECTS = [
   { ref: 'U9', name: 'Automated Smart Trolley', kind: 'IoT', cat: ['sensing', 'wireless'], tags: ['ATmega328P', 'RFID', 'LCD'], wave: 'code2', img: 'img/smart-trolley.png',
     text: 'An RFID shopping cart that identifies products as they go in and builds the bill in real time.',
     url: 'https://github.com/Aash205/Automated_Smart_Trolley' },
-  { ref: 'U10', name: 'Uroflowmetry and Urodynamics', kind: 'Research · Sensing', cat: ['sensing'], tags: ['Ultrasound', 'Piezo array', 'Shear wave elastography', 'Signal Acquisition'], img: 'img/uroflowmetry.png',
+  { ref: 'U10', name: 'Uroflowmetry and Urodynamics', kind: 'Research · Sensing', cat: ['sensing'], tags: ['Ultrasound', 'Piezo array', 'Shear wave elastography', 'Signal Acquisition'], img: 'img/uroflowmetry.jpg', full: true,
     text: 'A research project to make urodynamic measurement non-invasive \u2014 replacing catheter-based testing with ultrasound and shear wave elastography. First step was building a piezo-based ultrasound transducer array.',
     url: '' }
 ];
@@ -721,7 +721,7 @@ safe('projects', () => {
   };
   const gh = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.5 7.5 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.8-3.6 4 .3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 0z"/></svg>';
   wrap.innerHTML = PROJECTS.map((p, i) => `<article class="card rv${p.featured ? ' featured' : ''}" data-cat="${p.cat.join(' ')}" data-k="${(p.name + ' ' + p.tags.join(' ') + ' ' + p.text).toLowerCase().replace(/"/g, '')}">
-    <div class="art${p.img ? ' has-photo' : ''}">${art(p, i)}</div>
+    <div class="art${p.img ? (p.full ? ' full-photo' : ' has-photo') : ''}">${art(p, i)}</div>
     <div class="body"><div class="ref">${p.ref} · ${p.kind}${p.featured ? ' <span class="feat">Featured</span>' : ''}</div>
     <h3>${p.name}</h3><p>${p.text}</p>${p.more ? `<div class="more" id="more${i}"><p>${p.more}</p></div><button type="button" class="more-btn" aria-expanded="false" aria-controls="more${i}">More detail</button>` : ''}
     <ul class="tags">${p.tags.map(t => `<li>${t}</li>`).join('')}</ul>

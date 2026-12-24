@@ -413,3 +413,5 @@ main{overflow-x:clip}
 .edu-card{display:flex;flex-direction:column}
 .edu-card .score{margin-block:auto;padding-block:24px}
 .edu-card .features{gap:14px}
+/* complete photos fill the frame; cut-outs keep .has-photo */
+.card .art.full-photo img{object-fit:cover;object-position:75% 50%;translate:none;scale:none}
