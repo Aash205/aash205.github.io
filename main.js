@@ -92,31 +92,15 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 /* ================= THEME + NAV ================= */
 safe('theme', () => {
-  const btn = $('#themeBtn'), lbl = $('#themeLbl');
-  const sync = () => { lbl.textContent = root.dataset.theme === 'dark' ? 'Light' : 'Dark'; btn.setAttribute('aria-label', 'Switch to ' + lbl.textContent.toLowerCase() + ' mode'); };
+  const btn = $('#themeBtn'), meta = $('meta[name=theme-color]');
+  const sync = () => { btn.setAttribute('aria-label', 'Switch to ' + (root.dataset.theme === 'dark' ? 'light' : 'dark') + ' mode'); if (meta) meta.content = css('--bg'); };
   sync();
   btn.addEventListener('click', () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem('as-theme', root.dataset.theme); } catch (e) {}
     sync();
   });
-  new MutationObserver(() => { sync(); themeListeners.forEach(f => { try { f(); } catch (e) { console.warn('theme', e); } }); }).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] });
-});
-
-safe('palette', () => {
-  const btn = $('#palBtn'), menu = $('#palMenu'), meta = $('meta[name=theme-color]');
-  const sync = () => { $$('button[data-p]', menu).forEach(b => b.setAttribute('aria-pressed', b.dataset.p === root.dataset.palette)); if (meta) meta.content = css('--mask'); };
-  const open = o => { menu.hidden = !o; btn.setAttribute('aria-expanded', o); if (o) (menu.querySelector('[aria-pressed=true]') || menu.querySelector('button[data-p]')).focus(); };
-  btn.addEventListener('click', e => { e.stopPropagation(); open(menu.hidden); });
-  menu.addEventListener('click', e => {
-    const b = e.target.closest('button[data-p]'); if (!b) return;
-    root.dataset.palette = b.dataset.p;
-    try { localStorage.setItem('as-palette', b.dataset.p); } catch (err) {}
-    open(false); btn.focus();
-  });
-  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.pal')) open(false); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
-  sync(); themeListeners.push(sync);
+  new MutationObserver(() => { sync(); themeListeners.forEach(f => { try { f(); } catch (e) { console.warn('theme', e); } }); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 });
 
 safe('nav', () => {

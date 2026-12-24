@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-palette="black">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,12 +15,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <script>
-/* Pick the theme before paint: viewer's attribute, then saved choice, then system setting */
-(function(){var r=document.documentElement;if(r.dataset.theme)return;var t=null;try{t=localStorage.getItem('as-theme')}catch(e){}
-if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.dataset.theme=t})();
-(function(){var p=null;try{p=localStorage.getItem('as-palette')}catch(e){}document.documentElement.dataset.palette=p||'black'})();
+/* Dark unless the visitor has chosen light; set before paint */
+(function(){var r=document.documentElement,t=null;if(r.dataset.theme)return;try{t=localStorage.getItem('as-theme')}catch(e){}r.dataset.theme=t==='light'?'light':'dark'})();
 </script>
 </head>
 <body>
@@ -35,18 +33,9 @@ if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.data
   <nav class="links" aria-label="Sections">
     <a href="#about">About</a><a href="#skills">Skills</a><a href="#projects">Projects</a><a href="#side-projects">Side projects</a><a href="#experience">Experience</a><a href="#education">Education</a><a href="#contact">Contact</a>
   </nav>
-  <div class="pal">
-    <button class="pal-btn" id="palBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="palMenu" aria-label="Choose a board colour"><span class="dot"></span></button>
-    <div class="pal-menu" id="palMenu" hidden>
-      <p>Board colour</p>
-      <button type="button" data-p="green" style="--m:#0b6e4f;--a:#d98a3d"><i></i>Soldermask green</button>
-      <button type="button" data-p="blue" style="--m:#1f4fa8;--a:#d98a3d"><i></i>Blueprint blue</button>
-      <button type="button" data-p="black" style="--m:#1b1b1b;--a:#d4ac45"><i></i>Matte black and gold</button>
-      <button type="button" data-p="purple" style="--m:#5b2a86;--a:#e0aa4a"><i></i>Prototype purple</button>
-    </div>
-  </div>
-  <button class="toggle" id="themeBtn" type="button" aria-label="Switch light and dark mode">
-    <span class="sw"><span class="knob"></span></span><span class="lbl" id="themeLbl">Dark</span>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch to light mode">
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg>
   </button>
   <button class="menu" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
   <i id="progress" aria-hidden="true"></i>
@@ -220,6 +209,6 @@ if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.data
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" defer></script>
-<script src="main.js?v=7" defer></script>
+<script src="main.js?v=8" defer></script>
 </body>
 </html>
