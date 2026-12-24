@@ -33,7 +33,7 @@ const PROJECTS = [
     text: 'Firmware for a battery-powered insulin pump, built under ISO 13485 practices. Cut active current from 230mA to 75mA using sleep modes and fixed a major SPI bug between two MCUs.',
     more: 'Calibrated the force sensor on the compact-sized (CS) variant, wrote 16+ device drivers (SPI, UART, I2C, USB, QSPI, FlashFRAM, haptics, keypad, force sensor, etc.), set up a Cppcheck-based MISRA pipeline in GitHub Actions, integrated CTest/Unity, and automated force/motor/encoder test rigs in MATLAB. Contributed to design and V&V documentation.',
     url: '', note: 'Proprietary firmware, no public code' },
-  { ref: 'U2', name: 'Scalp Cooling System', kind: 'Control · RTOS', cat: ['rtos', 'control'], tags: ['STM32', 'FreeRTOS', 'PID', 'ADC', 'UART'], wave: 'cool', featured: true, img: 'img/cooling-cap.png', zoom: 1.6,
+  { ref: 'U2', name: 'Scalp Cooling System', kind: 'Control · RTOS', cat: ['rtos', 'control'], tags: ['STM32', 'FreeRTOS', 'PID', 'ADC', 'UART'], wave: 'cool', featured: true, img: 'img/cooling-cap.png',
     text: 'A dual-patient scalp cooling system that reduces hairfall from alopecia by controlling coolant flow and pressure. Implemented the PID control loop that holds scalp temperature in the 13\u201315\u00b0C range, and fixed alarm-system bugs and race conditions.',
     url: 'https://github.com/Kushal-Chandar/ScalpCoolingDevice' },
   { ref: 'U3', name: 'ART Communication Protocol', kind: 'Protocols', cat: ['protocol'], tags: ['UART', 'Single wire', 'Signalling'], wave: 'code', featured: true,
