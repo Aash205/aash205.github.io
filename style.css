@@ -243,9 +243,13 @@ figure{margin:0}
 .edu-top h3{font-size:clamp(20px,2.4vw,26px)}
 .yrs{font:500 14px var(--mono);color:var(--mute)}
 .school{color:var(--copper);font-weight:500}
-.gauge{position:relative;height:38px;border-radius:8px;background:var(--bg2);overflow:hidden;margin:16px 0 20px;border:1px solid var(--line)}
-.gauge .fill{position:absolute;inset:0 auto 0 0;width:var(--v);background:repeating-linear-gradient(90deg,var(--mask) 0 14px,color-mix(in srgb,var(--mask) 80%,#fff) 14px 16px)}
-.gauge span{position:absolute;inset:0;display:flex;align-items:center;padding-left:14px;font:600 15px var(--mono);color:#fff}
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 24px;align-items:center;margin:20px 0 24px}
+.score-num{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.score-num b{font-size:48px;line-height:1;letter-spacing:-.02em}
+.score-num span{color:var(--mute);font-size:16px}
+.score-bar{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.score-bar i{height:14px;border-radius:4px;background:linear-gradient(90deg,var(--copper) var(--f,100%),color-mix(in srgb,var(--ink) 14%,var(--card)) var(--f,100%))}
+@media(max-width:520px){.score{grid-template-columns:minmax(0,1fr)}}
 .paper{border-radius:var(--r);padding:26px;background:var(--card);border:1px solid var(--line)}
 .paper .tag{font:600 12px var(--mono);color:var(--copper)}
 .paper p{color:var(--mute);margin:0}

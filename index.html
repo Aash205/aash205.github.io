@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script>
 /* Pick the theme before paint: viewer's attribute, then saved choice, then system setting */
 (function(){var r=document.documentElement;if(r.dataset.theme)return;var t=null;try{t=localStorage.getItem('as-theme')}catch(e){}
@@ -174,7 +174,10 @@ if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.data
       <div class="edu-card">
         <div class="edu-top"><h3>B.Tech, Electronics and Telecommunication</h3><span class="yrs">2019 to 2023</span></div>
         <p class="school">KJ Somaiya College of Engineering, Mumbai</p>
-        <div class="gauge" aria-label="CGPA 8.6 out of 10"><div class="fill" style="--v:86%"></div><span>CGPA 8.6 / 10</span></div>
+        <div class="score" role="img" aria-label="CGPA 8.6 out of 10">
+          <div class="score-num"><b>8.6</b><span>/ 10 CGPA</span></div>
+          <div class="score-bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i style="--f:60%"></i><i style="--f:0%"></i></div>
+        </div>
         <ul class="features">
           <li>Presented my final year paper at <b>ICAETIS 2023</b></li>
           <li>Student Co-ordinator, Training and Placement Office</li>
