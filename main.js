@@ -30,11 +30,12 @@ const SKILLS = {
 
 // Featured first. `cat` drives the filters, `kind` is the small label on the card.
 const PROJECTS = [
-  { ref: 'U1', name: 'Insulin Pump Firmware', kind: 'Low power · RTOS · IISc', cat: ['lowpower', 'rtos', 'wireless'], tags: ['STM32', 'ThreadX', 'QSPI', 'BLE', 'USB DFU'], wave: 'battery', featured: true,
-    text: 'Device drivers for a battery powered pump: QSPI flash, force sensing, capacitive touch display and haptics. Using STOP and STANDBY modes stretched battery life by 47%, from 15 to 22 hours.',
+  { ref: 'U1', name: 'Insulin Pump Firmware', kind: 'Low power · RTOS · IISc', cat: ['lowpower', 'rtos', 'wireless'], tags: ['STM32', 'ThreadX', 'QSPI', 'BLE', 'USB DFU', 'MISRA', 'Cppcheck', 'CI/CD', 'ISO 13485'], wave: 'battery', featured: true,
+    text: 'Firmware for a battery-powered insulin pump, built under ISO 13485 practices. Cut active current from 230mA to 75mA using sleep modes and fixed a major SPI bug between two MCUs.',
+    more: 'Calibrated the force sensor on the compact-sized (CS) variant, wrote 16+ device drivers (SPI, UART, I2C, USB, QSPI, FlashFRAM, haptics, keypad, force sensor, etc.), set up a Cppcheck-based MISRA pipeline in GitHub Actions, integrated CTest/Unity, and automated force/motor/encoder test rigs in MATLAB. Contributed to design and V&V documentation.',
     url: '', note: 'Proprietary firmware, no public code' },
   { ref: 'U2', name: 'Scalp Cooling System', kind: 'Control · RTOS', cat: ['rtos', 'control'], tags: ['STM32', 'FreeRTOS', 'PID', 'ADC', 'UART'], wave: 'cool', featured: true, img: 'img/cooling-cap.png',
-    text: 'A two-channel thermal control system. Real-time PID loops regulate coolant flow, pressure and temperature for two users at once.',
+    text: 'A dual-patient scalp cooling system that reduces hairfall from alopecia by controlling coolant flow and pressure. Implemented the PID control loop that holds scalp temperature in the 13\u201315\u00b0C range, and fixed alarm-system bugs and race conditions.',
     url: 'https://github.com/Kushal-Chandar/ScalpCoolingDevice' },
   { ref: 'U3', name: 'ART Communication Protocol', kind: 'Protocols', cat: ['protocol'], tags: ['UART', 'Single wire', 'Signalling'], wave: 'code', featured: true,
     text: 'A custom protocol that lets microcontrollers send and receive data over a single wire.',
@@ -42,29 +43,38 @@ const PROJECTS = [
   { ref: 'U4', name: 'Open Source AirDrop', kind: 'Wireless', cat: ['wireless', 'protocol'], tags: ['ESP32', 'ESP-NOW', 'File transfer'], wave: 'burst', featured: true,
     text: 'Peer-to-peer file transfer between ESP32 boards over ESP-NOW, with no internet or access point in between.',
     url: '', note: 'Link coming soon' },
-  { ref: 'U5', name: 'Modular Recording System', kind: 'Low power · Linux', cat: ['lowpower', 'wireless'], tags: ['STM32', 'Deep sleep', 'Linux kernel', 'RTSP'], wave: 'rise', img: 'img/camera.png',
-    text: 'A low power recorder that uses deep sleep and live battery monitoring, with wireless video recording and streaming over RTSP.',
+  { ref: 'U5', name: 'Modular Recording System', kind: 'Low power · Linux', cat: ['lowpower', 'wireless'], tags: ['STM32', 'Deep sleep', 'Linux kernel', 'RTSP', 'DICOM'], wave: 'rise', img: 'img/camera.png',
+    text: 'A low power recorder with deep sleep and live battery monitoring, streaming wireless video over RTSP. Set up a DICOM server, got the camera onto the network, and tuned Wi-Fi settings to keep the feed smooth without dropped packets.',
     url: 'https://github.com/Aash205/OTLight' },
   { ref: 'U6', name: 'Wireless Surveillance Rover', kind: 'Robotics', cat: ['wireless', 'control'], tags: ['ATmega328P', 'Raspberry Pi', 'DTMF', 'ROS2'], wave: 'dtmf', img: 'img/rover.png',
-    text: 'A rover driven from a mobile phone over DTMF, with live Raspberry Pi camera video, GPS and ultrasonic obstacle detection.',
+    text: 'A final-year project: a rover driven from a mobile phone over DTMF tones. Integrated the Raspberry Pi side for live camera streaming, plus GPS and an ultrasonic obstacle-detection algorithm.',
     url: 'https://github.com/Aash205/LY_Project' },
-  { ref: 'U7', name: 'Smart Spray Scheduler', kind: 'Wireless', cat: ['wireless'], tags: ['nRF52832', 'Bluetooth', 'SPI'], wave: 'spray', img: 'img/spray.png',
-    text: 'A programmable gas spraying system with automated cycle management and remote configuration over Bluetooth.',
+  { ref: 'U7', name: 'Smart Spray Scheduler', kind: 'Wireless', cat: ['wireless'], tags: ['nRF52832', 'Bluetooth', 'Zephyr RTOS', 'RTC', 'SPI'], wave: 'spray', img: 'img/spray.png',
+    text: 'A scheduled spray system with remote configuration over Bluetooth. Built the BLE stack on Zephyr RTOS and firmware, integrated an RTC and external memory for scheduling, and supported both app-connected and standalone manual operation.',
     url: 'https://github.com/Kushal-Chandar/VeraShield-App' },
-  { ref: 'U8', name: 'Keto Breath Analyzer', kind: 'Sensing', cat: ['sensing'], tags: ['ATmega328P', 'TGS1820', 'I2C', 'OLED'], wave: 'flow', img: 'img/keto.png',
-    text: 'A portable analyser that reads an acetone sensor, maps ADC voltages to concentration and shows live readings on an OLED.',
+  { ref: 'U8', name: 'Keto Breath Analyzer', kind: 'Sensing', cat: ['sensing'], tags: ['ATmega328P', 'TGS1820', 'Sensirion CO2 sensor', 'Flow sensor', 'I2C', 'OLED'], wave: 'flow', img: 'img/keto.png',
+    text: 'A portable breath analyser with an acetone sensor (TGS), plus Sensirion CO2 and flow sensors. Wrote the calibration curves mapping sensor readings to concentration, and the firmware driving live OLED readings.',
     url: 'https://github.com/Kushal-Chandar/Ketone-Breath-Analyzer-POC' },
   { ref: 'U9', name: 'Automated Smart Trolley', kind: 'IoT', cat: ['sensing', 'wireless'], tags: ['ATmega328P', 'RFID', 'LCD'], wave: 'code2', img: 'img/smart-trolley.png',
     text: 'An RFID shopping cart that identifies products as they go in and builds the bill in real time.',
     url: 'https://github.com/Aash205/Automated_Smart_Trolley' },
-  { ref: 'U10', name: 'Uroflowmetry and Urodynamics', kind: 'Sensing', cat: ['sensing'], tags: ['ATmega328P', 'Signal Acquisition', 'I2C'], img: 'img/uroflowmetry.png',
-    text: 'A non-invasive diagnostic prototype using acoustic sensing for accurate uroflowmetry and urodynamic measurements.',
+  { ref: 'U10', name: 'Uroflowmetry and Urodynamics', kind: 'Research · Sensing', cat: ['sensing'], tags: ['Ultrasound', 'Piezo array', 'Shear wave elastography', 'Signal Acquisition'], img: 'img/uroflowmetry.png',
+    text: 'A research project to make urodynamic measurement non-invasive \u2014 replacing catheter-based testing with ultrasound and shear wave elastography. First step was building a piezo-based ultrasound transducer array.',
     url: '' }
 ];
 const FILTERS = [['all', 'All'], ['lowpower', 'Low power'], ['rtos', 'RTOS'], ['wireless', 'Wireless'], ['protocol', 'Protocols'], ['control', 'Control'], ['sensing', 'Sensing']];
 
-// Freelance builds with students. Add a description and photo for each.
-const FREELANCE = ['FlexTrack', 'AquaGate Check', 'Reptile Stick', 'Smart Walker for the Elderly'];
+// Freelance builds with students. Add a photo for each.
+const FREELANCE = [
+  { name: 'AquaCheck', tags: ['pH', 'TDS', 'Turbidity', 'Colour', 'Temperature', 'Local web server'],
+    text: 'A multi-sensor water quality monitor that measures pH, colour, TDS, turbidity and temperature, then classifies the sample into a quality category. A local web server logs the data and shows live readings.' },
+  { name: 'FlexTrack', tags: ['ESP', 'BNO085 IMU', 'ESP-NOW', 'Web app'],
+    text: 'A wearable knee angle tracker for physiotherapy patients. Two ESP nodes with BNO085 IMUs communicate over ESP-NOW, and a web app tracks the joint angle and counts repetitions.' },
+  { name: 'Smart Walker for the Elderly', tags: ['Fall detection', 'Heart rate', 'SpO2', 'CO2'],
+    text: 'An assistive walker that detects falls and monitors vital signs, including heart rate, SpO2 and CO2.' },
+  { name: 'VibeGuard', tags: ['Outdoor safety', 'Hiking'],
+    text: 'A deterrent stick designed to ward off reptiles and other animals, especially during hiking.' }
+];
 
 const ROLES = [
   { sig: 'IISc', title: 'Associate Firmware Engineer', org: 'IISc, Bengaluru', small: 'FSID', from: [2026, 1], to: null, c: '--c1',
@@ -596,7 +606,7 @@ safe('projects', () => {
   wrap.innerHTML = PROJECTS.map((p, i) => `<article class="card rv${p.featured ? ' featured' : ''}" data-cat="${p.cat.join(' ')}" data-k="${(p.name + ' ' + p.tags.join(' ') + ' ' + p.text).toLowerCase().replace(/"/g, '')}">
     <div class="art${p.img ? ' has-photo' : ''}">${art(p, i)}</div>
     <div class="body"><div class="ref">${p.ref} · ${p.kind}${p.featured ? ' <span class="feat">Featured</span>' : ''}</div>
-    <h3>${p.name}</h3><p>${p.text}</p>
+    <h3>${p.name}</h3><p>${p.text}</p>${p.more ? `<p class="more">${p.more}</p>` : ''}
     <ul class="tags">${p.tags.map(t => `<li>${t}</li>`).join('')}</ul>
     ${p.url ? `<a class="go" href="${p.url}" target="_blank" rel="noopener">${gh}View the code on GitHub</a>` : `<span class="go none">${p.note || 'Code not public yet'}</span>`}
     </div></article>`).join('');
@@ -606,9 +616,9 @@ safe('projects', () => {
     $$('button', fl).forEach(x => x.setAttribute('aria-pressed', x === b));
     $$('.card', wrap).forEach(c => c.classList.toggle('hide', b.dataset.f !== 'all' && !c.dataset.cat.split(' ').includes(b.dataset.f)));
   });
-  $('#freelanceCards').innerHTML = FREELANCE.map((n, i) => `<article class="card rv">
+  $('#freelanceCards').innerHTML = FREELANCE.map((f, i) => `<article class="card rv">
     <div class="art placeholder-art"><svg viewBox="0 0 100 60" aria-hidden="true"><rect x="30" y="14" width="40" height="30" rx="4"/><circle cx="50" cy="29" r="8"/><path d="M38 14l4-6h16l4 6"/></svg><span>Photo goes here</span></div>
-    <div class="body"><div class="ref">F${i + 1} · Built with students</div><h3>${n}</h3><p class="todo">Add a one-line description of what it does and what the students learned.</p></div></article>`).join('');
+    <div class="body"><div class="ref">F${i + 1} · Built with students</div><h3>${f.name}</h3><p>${f.text}</p><ul class="tags">${f.tags.map(t => `<li>${t}</li>`).join('')}</ul></div></article>`).join('');
   if (finePointer && !reduce) $$('.card').forEach(c => {
     c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; c.style.transform = `rotateX(${-y * 7}deg) rotateY(${x * 9}deg) translateZ(6px)`; });
     c.addEventListener('pointerleave', () => { c.style.transform = ''; });

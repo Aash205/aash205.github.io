@@ -132,7 +132,7 @@ figure{margin:0}
 .placeholder{border:2px dashed var(--copper)!important;background:color-mix(in srgb,var(--copper) 6%,var(--card))!important}
 
 /* About / datasheet */
-.about{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
+.about .sheet{max-width:900px;margin:0 auto}
 .sheet{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:clamp(22px,4vw,44px);box-shadow:var(--shadow);position:relative;overflow:hidden}
 .sheet-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:calc(-1*clamp(22px,4vw,44px)) calc(-1*clamp(22px,4vw,44px)) 26px;padding:12px clamp(22px,4vw,44px);background:var(--mask);color:var(--mask-ink);font:600 13px var(--mono)}
 .sheet h2{font-size:clamp(24px,3vw,36px);max-width:24ch}
@@ -141,9 +141,6 @@ figure{margin:0}
 .features{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .features li{position:relative;padding-left:26px}
 .features li::before{content:"";position:absolute;left:2px;top:.55em;width:12px;height:12px;border-radius:50%;border:3px solid var(--copper);background:var(--card)}
-.photo{aspect-ratio:4/5;border-radius:var(--r);display:grid;place-items:center;align-content:center;gap:12px;color:var(--mute);font:500 14px var(--mono);position:sticky;top:96px}
-.photo svg{width:44%;fill:none;stroke:var(--copper);stroke-width:3}
-@media(max-width:860px){.about{grid-template-columns:minmax(0,1fr)}.photo{position:static;aspect-ratio:16/10;max-height:280px}}
 
 /* Pinout */
 .pinout{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,260px) minmax(0,1fr);align-items:stretch;gap:0}
@@ -198,6 +195,8 @@ figure{margin:0}
 .card .ref{font:600 12px var(--mono);color:var(--copper);margin-bottom:6px}
 .card h3{font-size:21px}
 .card p{color:var(--mute);font-size:15.5px}
+.card .more{max-height:0;opacity:0;margin:0;overflow:hidden;transition:max-height .35s ease,opacity .3s ease,margin-top .35s ease}
+.card:hover .more,.card:focus-within .more{max-height:280px;opacity:1;margin-top:10px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 18px;padding:0;list-style:none}
 .tags li{font:500 12.5px var(--mono);padding:4px 9px 4px 20px;border-radius:5px;background:var(--bg2);position:relative}
 .tags li::before{content:"";position:absolute;left:7px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:1px;background:var(--copper)}
@@ -237,7 +236,7 @@ figure{margin:0}
 .gauge{position:relative;height:38px;border-radius:8px;background:var(--bg2);overflow:hidden;margin:16px 0 20px;border:1px solid var(--line)}
 .gauge .fill{position:absolute;inset:0 auto 0 0;width:var(--v);background:repeating-linear-gradient(90deg,var(--mask) 0 14px,color-mix(in srgb,var(--mask) 80%,#fff) 14px 16px)}
 .gauge span{position:absolute;inset:0;display:flex;align-items:center;padding-left:14px;font:600 15px var(--mono);color:#fff}
-.paper{border-radius:var(--r);padding:26px}
+.paper{border-radius:var(--r);padding:26px;background:var(--card);border:1px solid var(--line)}
 .paper .tag{font:600 12px var(--mono);color:var(--copper)}
 .paper p{color:var(--mute);margin:0}
 @media(max-width:860px){.edu{grid-template-columns:minmax(0,1fr)}}
