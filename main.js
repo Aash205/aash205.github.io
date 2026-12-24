@@ -63,8 +63,8 @@ const PROJECTS = [
 ];
 const FILTERS = [['all', 'All'], ['lowpower', 'Low power'], ['rtos', 'RTOS'], ['wireless', 'Wireless'], ['protocol', 'Protocols'], ['control', 'Control'], ['sensing', 'Sensing']];
 
-// Freelance builds with students. Add a photo for each.
-const FREELANCE = [
+// Side projects. Add a photo for each.
+const SIDE_PROJECTS = [
   { name: 'AquaCheck', tags: ['pH', 'TDS', 'Turbidity', 'Colour', 'Temperature', 'Local web server'],
     text: 'A multi-sensor water quality monitor that measures pH, colour, TDS, turbidity and temperature, then classifies the sample into a quality category. A local web server logs the data and shows live readings.' },
   { name: 'FlexTrack', tags: ['ESP', 'BNO085 IMU', 'ESP-NOW', 'Web app'],
@@ -590,7 +590,7 @@ safe('dmm', () => {
     { k: 'RTOS', v: '3', u: 'kernels', t: 'Real-time kernels', c: 'FreeRTOS, ThreadX and Zephyr.' },
     { k: 'Drivers', v: '16', u: 'or more', t: 'Device drivers written', c: 'QSPI flash, FRAM, haptics, keypad, force sensor and others.' },
     { k: 'Debug tools', v: '4', u: 'tools', t: 'Bring-up and debugging', c: 'JTAG / SWD, GDB, OpenOCD, logic analyser.' },
-    { k: 'Projects', v: String(PROJECTS.length + FREELANCE.length), u: 'builds', t: 'Projects on this page', c: `${PROJECTS.length} hardware projects and ${FREELANCE.length} built with students.` }
+    { k: 'Projects', v: String(PROJECTS.length + SIDE_PROJECTS.length), u: 'builds', t: 'Projects on this page', c: `${PROJECTS.length} main projects and ${SIDE_PROJECTS.length} side projects.` }
   ];
   // 7-segment geometry (digit box 40x68)
   const S = { a: 'M6 2h28l-5 6H11z', b: 'M35 4l3 4v23l-4 3-4-4V9z', c: 'M35 37l3 4v23l-3 4-5-5V41z', d: 'M6 66h28l-5-6H11z', e: 'M5 37l4 4v22l-4 4-3-4V41z', f: 'M5 4l5 5v21l-4 4-4-3V8z', g: 'M7 34l4-4h18l4 4-4 4H11z' };
@@ -733,9 +733,9 @@ safe('projects', () => {
     $$('button', fl).forEach(x => x.setAttribute('aria-pressed', x === b));
     $$('.card', wrap).forEach(c => c.classList.toggle('hide', b.dataset.f !== 'all' && !c.dataset.cat.split(' ').includes(b.dataset.f)));
   });
-  $('#freelanceCards').innerHTML = FREELANCE.map((f, i) => `<article class="card rv">
+  $('#sideCards').innerHTML = SIDE_PROJECTS.map((f, i) => `<article class="card rv">
     <div class="art placeholder-art"><svg viewBox="0 0 100 60" aria-hidden="true"><rect x="30" y="14" width="40" height="30" rx="4"/><circle cx="50" cy="29" r="8"/><path d="M38 14l4-6h16l4 6"/></svg><span>Photo coming soon</span></div>
-    <div class="body"><div class="ref">F${i + 1} · Built with students</div><h3>${f.name}</h3><p>${f.text}</p><ul class="tags">${f.tags.map(t => `<li>${t}</li>`).join('')}</ul></div></article>`).join('');
+    <div class="body"><div class="ref">S${i + 1} · Side project</div><h3>${f.name}</h3><p>${f.text}</p><ul class="tags">${f.tags.map(t => `<li>${t}</li>`).join('')}</ul></div></article>`).join('');
   wrap.addEventListener('click', e => {
     const b = e.target.closest('.more-btn'); if (!b) return;
     const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); b.textContent = o ? 'Less detail' : 'More detail'; b.previousElementSibling.classList.toggle('open', o);

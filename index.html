@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script>
 /* Pick the theme before paint: viewer's attribute, then saved choice, then system setting */
 (function(){var r=document.documentElement;if(r.dataset.theme)return;var t=null;try{t=localStorage.getItem('as-theme')}catch(e){}
@@ -33,7 +33,7 @@ if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.data
     <span>Aash Shah</span>
   </a>
   <nav class="links" aria-label="Sections">
-    <a href="#about">About</a><a href="#skills">Skills</a><a href="#projects">Projects</a><a href="#freelance">Freelance</a><a href="#experience">Experience</a><a href="#education">Education</a><a href="#contact">Contact</a>
+    <a href="#about">About</a><a href="#skills">Skills</a><a href="#projects">Projects</a><a href="#side-projects">Side projects</a><a href="#experience">Experience</a><a href="#education">Education</a><a href="#contact">Contact</a>
   </nav>
   <div class="pal">
     <button class="pal-btn" id="palBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="palMenu" aria-label="Choose a board colour"><span class="dot"></span></button>
@@ -147,12 +147,12 @@ if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.data
   </div>
 </section>
 
-<!-- FREELANCE -->
-<section class="sec alt" id="freelance">
+<!-- SIDE PROJECTS -->
+<section class="sec alt" id="side-projects">
   <div class="wrap">
-    <h2 class="sec-title">Building with students</h2>
-    <p class="sec-sub">Freelance projects I built while teaching electronics and coding to kids.</p>
-    <div class="cards small" id="freelanceCards"></div>
+    <h2 class="sec-title">Side projects</h2>
+    <p class="sec-sub">Smaller builds I made alongside my main work, from health and water quality to outdoor safety.</p>
+    <div class="cards small" id="sideCards"></div>
   </div>
 </section>
 
@@ -168,28 +168,29 @@ if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.data
 
 <!-- EDUCATION -->
 <section class="sec alt" id="education">
-  <div class="wrap edu">
-    <div>
-      <h2 class="sec-title">Education</h2>
+  <div class="wrap">
+    <h2 class="sec-title">Education</h2>
+    <div class="edu">
       <div class="edu-card">
-        <div class="edu-top"><h3>B.Tech, Electronics and Telecommunication</h3><span class="yrs">2019 to 2023</span></div>
-        <p class="school">KJ Somaiya College of Engineering, Mumbai</p>
+        <h3>B.Tech, Electronics and Telecommunication</h3>
+        <div class="edu-top"><span class="school">KJ Somaiya College of Engineering, Mumbai</span><span class="yrs">2019 to 2023</span></div>
         <div class="score" role="img" aria-label="CGPA 8.6 out of 10">
           <div class="score-num"><b>8.6</b><span>/ 10 CGPA</span></div>
           <div class="score-bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i style="--f:60%"></i><i style="--f:0%"></i></div>
         </div>
         <ul class="features">
-          <li>Presented my final year paper at <b>ICAETIS 2023</b></li>
           <li>Student Co-ordinator, Training and Placement Office</li>
           <li>Creative Head and Joint Treasurer, IETE student chapter</li>
           <li>Networking and PR team, Alumni Cell</li>
         </ul>
       </div>
-    </div>
-    <div class="paper">
-      <span class="tag">Publication · ICAETIS 2023</span>
-      <h3>Wireless Surveillance Rover Using DTMF Technology</h3>
-      <p>A rover driven from a mobile phone over DTMF tones, with live camera video, GPS and ultrasonic obstacle detection.</p>
+      <div class="paper">
+        <span class="tag">Publication · ICAETIS 2023</span>
+        <h3>Wireless Surveillance Rover Using DTMF Technology</h3>
+        <p>My final year paper: a rover driven from a mobile phone over DTMF tones, with live camera video, GPS and ultrasonic obstacle detection.</p>
+        <ul class="tags"><li>DTMF</li><li>Raspberry Pi</li><li>GPS</li><li>Ultrasonic</li></ul>
+        <a class="paper-link" href="https://github.com/Aash205/LY_Project" target="_blank" rel="noopener">View the project on GitHub</a>
+      </div>
     </div>
   </div>
 </section>
@@ -219,6 +220,6 @@ if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.data
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" defer></script>
-<script src="main.js?v=2" defer></script>
+<script src="main.js?v=3" defer></script>
 </body>
 </html>
