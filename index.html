@@ -7,10 +7,15 @@
 <meta name="claude:search" content="A personal portfolio website for an embedded firmware engineer, with a 3D circuit board in the hero, a live oscilloscope panel, a multimeter readout of key figures and a skills pinout drawn like a chip. Visitors scroll through projects, an experience timing diagram, education and contact details, and can switch between light and dark modes. It looks like a PCB and lab bench, with copper traces and electrical symbols in the background.">
 <meta name="description" content="Aash Shah, embedded engineer. Firmware for STM32, nRF, ESP, Raspberry Pi and Arduino, from concept to working prototype.">
 <meta name="theme-color" content="#1b1b1b">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aash205.github.io/">
+<meta property="og:title" content="Aash Shah · Embedded Engineer">
+<meta property="og:description" content="Firmware for STM32, nRF and ESP, from first power-up to deployment.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M11 2v28M16 2v28M21 2v28M2 11h28M2 16h28M2 21h28' stroke='%23d4ac45' stroke-width='2'/%3E%3Crect x='6' y='6' width='20' height='20' rx='3' fill='%231b1b1b'/%3E%3Cpath d='M9 20h4v-8h6v8h4' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <script>
 /* Pick the theme before paint: viewer's attribute, then saved choice, then system setting */
 (function(){var r=document.documentElement;if(r.dataset.theme)return;var t=null;try{t=localStorage.getItem('as-theme')}catch(e){}
@@ -19,6 +24,7 @@ if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.data
 </script>
 </head>
 <body>
+<a class="skip" href="#home">Skip to content</a>
 <canvas id="bg" aria-hidden="true"></canvas>
 
 <header class="nav" id="top">
@@ -33,16 +39,17 @@ if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.data
     <button class="pal-btn" id="palBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="palMenu" aria-label="Choose a board colour"><span class="dot"></span></button>
     <div class="pal-menu" id="palMenu" hidden>
       <p>Board colour</p>
-      <button type="button" data-p="green" style="--m:#0b6e4f;--a:#d98a3d">Soldermask green</button>
-      <button type="button" data-p="blue" style="--m:#1f4fa8;--a:#d98a3d">Blueprint blue</button>
-      <button type="button" data-p="black" style="--m:#1b1b1b;--a:#d4ac45">Matte black and gold</button>
-      <button type="button" data-p="purple" style="--m:#5b2a86;--a:#e0aa4a">Prototype purple</button>
+      <button type="button" data-p="green" style="--m:#0b6e4f;--a:#d98a3d"><i></i>Soldermask green</button>
+      <button type="button" data-p="blue" style="--m:#1f4fa8;--a:#d98a3d"><i></i>Blueprint blue</button>
+      <button type="button" data-p="black" style="--m:#1b1b1b;--a:#d4ac45"><i></i>Matte black and gold</button>
+      <button type="button" data-p="purple" style="--m:#5b2a86;--a:#e0aa4a"><i></i>Prototype purple</button>
     </div>
   </div>
   <button class="toggle" id="themeBtn" type="button" aria-label="Switch light and dark mode">
     <span class="sw"><span class="knob"></span></span><span class="lbl" id="themeLbl">Dark</span>
   </button>
   <button class="menu" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  <i id="progress" aria-hidden="true"></i>
 </header>
 
 <main>
@@ -58,9 +65,10 @@ if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.data
       <a class="btn" href="#contact">Get in touch</a>
     </div>
   </div>
-  <div class="hero-3d" id="board3d" aria-label="A 3D circuit board with a microcontroller, components and moving signals">
+  <div class="hero-3d" id="board3d" role="group" aria-label="A 3D circuit board with a microcontroller, components and moving signals">
     <svg class="fallback-chip" viewBox="0 0 200 200" aria-hidden="true"><rect x="50" y="50" width="100" height="100" rx="8"/><text x="100" y="106">MCU</text></svg>
-    <p class="hint">Move your pointer to tilt the board</p>
+    <div class="tip" id="partTip" hidden><b></b><span></span></div>
+    <p class="hint">Drag to spin the board. Pick a part to jump to its section.</p>
   </div>
 </section>
 
@@ -85,13 +93,15 @@ if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.data
       </div>
     </figure>
     <figure class="dmm" aria-label="Multimeter showing key figures">
-      <div class="dmm-lcd"><svg id="seg" viewBox="0 0 220 80" aria-hidden="true"></svg><div class="dmm-unit" id="dmmUnit"></div></div>
-      <p class="dmm-cap" id="dmmCap" aria-live="polite"></p>
-      <div class="dmm-dial">
-        <button type="button" class="knob" id="dmmKnob" aria-label="Turn the dial to the next reading"><span class="pointer"></span></button>
-        <ul class="modes" id="dmmModes"></ul>
+      <div class="dmm-lcd">
+        <div class="dmm-row"><b id="dmmName"></b><span id="dmmHold">AUTO</span></div>
+        <div class="dmm-num"><svg id="seg" viewBox="0 0 160 80" aria-hidden="true"></svg><span class="dmm-unit" id="dmmUnit"></span></div>
       </div>
-      <div class="jacks" aria-hidden="true"><i class="j1"></i><i class="j2"></i><i class="j3"></i></div>
+      <div class="dmm-mid">
+        <div class="dial"><button type="button" class="knob" id="dmmKnob" aria-label="Turn the dial to the next reading"><span class="pointer"></span></button></div>
+        <div class="dmm-info" id="dmmInfo"><b id="dmmTitle"></b><p id="dmmCap"></p></div>
+      </div>
+      <ul class="modes" id="dmmModes"></ul>
     </figure>
   </div>
 </section>
@@ -206,6 +216,6 @@ if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.data
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" defer></script>
-<script src="main.js" defer></script>
+<script src="main.js?v=2" defer></script>
 </body>
 </html>

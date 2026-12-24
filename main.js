@@ -10,7 +10,6 @@ const safe = (name, fn) => { try { fn(); } catch (e) { console.warn(name, e); } 
 const themeListeners = [];
 
 /* ================= DATA (edit here) ================= */
-const START_FULLTIME = new Date(2023, 5, 1); // June 2023, IIT Bombay
 
 // "Name|keyword,keyword": keywords link a pin to the projects and roles that mention them.
 const SKILLS = {
@@ -90,7 +89,6 @@ const ROLES = [
 ];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const yearsSince = d => (Date.now() - d.getTime()) / (365.25 * 864e5);
 
 /* ================= THEME + NAV ================= */
 safe('theme', () => {
@@ -123,8 +121,13 @@ safe('palette', () => {
 
 safe('nav', () => {
   const menu = $('#menuBtn'), links = $('.links');
+  const shut = () => { links.classList.remove('open'); menu.setAttribute('aria-expanded', 'false'); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && links.classList.contains('open')) { shut(); menu.focus(); } });
+  document.addEventListener('click', e => { if (!e.target.closest('.nav')) shut(); });
+  const bar = $('#progress'), prog = () => { bar.style.transform = `scaleX(${scrollY / Math.max(1, root.scrollHeight - innerHeight)})`; };
+  addEventListener('scroll', prog, { passive: true }); addEventListener('resize', prog); prog();
   menu.addEventListener('click', () => { const o = links.classList.toggle('open'); menu.setAttribute('aria-expanded', o); });
-  $$('a', links).forEach(a => a.addEventListener('click', () => { links.classList.remove('open'); menu.setAttribute('aria-expanded', 'false'); }));
+  $$('a', links).forEach(a => a.addEventListener('click', shut));
   const map = new Map($$('a', links).map(a => [a.getAttribute('href').slice(1), a]));
   const navIO = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { map.forEach(a => a.classList.remove('act')); map.get(e.target.id)?.classList.add('act'); }
@@ -136,7 +139,7 @@ safe('nav', () => {
 /* ================= BACKGROUND: PCB traces + schematic symbols ================= */
 safe('bg', () => {
   const cv = $('#bg'), ctx = cv.getContext('2d');
-  let W, H, dpr, traces = [], layer, pulses = [], raf = 0;
+  let W, H, dpr, traces = [], layer, spark, pulses = [], raf = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const dirs = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 
@@ -147,6 +150,8 @@ safe('bg', () => {
     layer = document.createElement('canvas'); layer.width = cv.width; layer.height = cv.height;
     const g = layer.getContext('2d'); g.scale(dpr, dpr);
     const tr = css('--trace'), sym = css('--sym');
+    spark = document.createElement('canvas'); spark.width = spark.height = 48;
+    const sg = spark.getContext('2d'); sg.fillStyle = sg.shadowColor = css('--pulse'); sg.shadowBlur = 16; sg.beginPath(); sg.arc(24, 24, 7, 0, 7); sg.fill();
     traces = [];
     const n = Math.round(W * H / 26000);
     const step = 24;
@@ -200,17 +205,15 @@ safe('bg', () => {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(layer, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const col = css('--pulse');
     while (pulses.length < Math.min(22, traces.length)) spawn();
     pulses = pulses.filter(q => (q.s += q.v * dt) < q.len);
-    ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 12;
-    pulses.forEach(q => { for (let k = 0; k < 5; k++) { const [x, y] = at(q, Math.max(0, q.s - k * 6)); ctx.globalAlpha = .55 * (1 - k / 5); ctx.beginPath(); ctx.arc(x, y, 2.6 - k * .3, 0, 7); ctx.fill(); } });
-    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    pulses.forEach(q => { for (let k = 0; k < 5; k++) { const [x, y] = at(q, Math.max(0, q.s - k * 6)); ctx.globalAlpha = .55 * (1 - k / 5); const r = 9 - k; ctx.drawImage(spark, x - r, y - r, r * 2, r * 2); } });
+    ctx.globalAlpha = 1;
     if (visible) raf = requestAnimationFrame(frame);
   }
   function draw() { cancelAnimationFrame(raf); build(); if (reduce) { ctx.drawImage(layer, 0, 0); } else { pulses = []; last = performance.now(); raf = requestAnimationFrame(frame); } }
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (Math.abs(innerWidth - W) > 40 || Math.abs(innerHeight - H) > 160) draw(); }, 200); });
-  document.addEventListener('visibilitychange', () => { visible = !document.hidden; if (visible && !reduce) { last = performance.now(); raf = requestAnimationFrame(frame); } else cancelAnimationFrame(raf); });
+  document.addEventListener('visibilitychange', () => { visible = !document.hidden; cancelAnimationFrame(raf); if (visible && !reduce) { last = performance.now(); raf = requestAnimationFrame(frame); } else cancelAnimationFrame(raf); });
   themeListeners.push(draw);
   draw();
 });
@@ -223,158 +226,265 @@ function initBoard() {
   const T = window.THREE;
   const mobile = innerWidth < 760;
   let renderer;
-  try { renderer = new T.WebGLRenderer({ antialias: !mobile, alpha: true, powerPreference: 'low-power' }); } catch (e) { return; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.5 : 2));
-  if ('outputEncoding' in renderer) renderer.outputEncoding = T.sRGBEncoding;
+  try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.outputEncoding = T.sRGBEncoding;
+  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   host.appendChild(renderer.domElement);
   host.classList.add('ready');
 
   const scene = new T.Scene();
   const cam = new T.PerspectiveCamera(32, 1, .1, 100);
   cam.position.set(0, 10.5, 12.5); cam.lookAt(0, -.4, 0);
-  scene.add(new T.HemisphereLight(0xffffff, 0x223322, .9));
-  const key = new T.DirectionalLight(0xffffff, 1.1); key.position.set(4, 10, 6); scene.add(key);
-  const rim = new T.DirectionalLight(0xffc89a, .5); rim.position.set(-6, 4, -6); scene.add(rim);
+
+  // Studio lighting: softboxes rendered once into an environment map, so metal has something to reflect
+  {
+    const env = new T.Scene();
+    env.add(new T.Mesh(new T.BoxGeometry(40, 24, 40), new T.MeshBasicMaterial({ color: 0x0b0c0e, side: T.BackSide })));
+    const panel = (w, h, x, y, z, c, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+    panel(14, 5, 0, 11, -8, 0xffffff, 5); panel(5, 14, -15, 6, 2, 0xcfe4ff, 2.6); panel(5, 12, 15, 5, -4, 0xffd9ad, 3); panel(10, 3, 4, 9, 13, 0xffffff, 1.6);
+    const pm = new T.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(env, .03).texture; pm.dispose();
+  }
+  const key = new T.DirectionalLight(0xffffff, 1.7); key.position.set(-5, 11, 5); key.castShadow = true;
+  key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048); key.shadow.normalBias = .02; key.shadow.radius = 4;
+  Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 2, far: 26 });
+  scene.add(key);
 
   const G = new T.Group(); scene.add(G);
-  const BW = 10, BD = 7, TOP = .08;
+  const BW = 10, BD = 7, TOP = .08, HOLES = [[-4.6, -3.1], [4.6, -3.1], [-4.6, 3.1], [4.6, 3.1]];
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const TW = mobile ? 1536 : 2048, TH = Math.round(TW * BD / BW), U = TW / BW; // U = texture pixels per board unit
+  const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.anisotropy = maxAniso; t.encoding = T.sRGBEncoding; return t; };
 
-  // board top silkscreen texture
-  const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.anisotropy = 4; if ('encoding' in t) t.encoding = T.sRGBEncoding; return t; };
-  const sx = x => (x / BW + .5) * 1024, sz = z => (z / BD + .5) * 716;
-  const drawSilk = (g, w, h) => {
-    g.fillStyle = css('--mask') || '#0b6e4f'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,255,255,.85)'; g.fillStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3;
-    g.font = '700 26px "JetBrains Mono",monospace'; g.fillText('AASH SHAH · EMBEDDED', 40, h - 34);
-    g.font = '500 18px "JetBrains Mono",monospace'; g.fillText('REV C  2026', w - 190, h - 34);
-    g.strokeRect(sx(-1.45), sz(-1.45), sx(1.45) - sx(-1.45), sz(1.45) - sz(-1.45));
-    g.fillText('U1', sx(-1.5), sz(-1.6));
-    [['J1', 4.15, -2.95], ['Y1', -3.9, 2.05], ['C1', -3.95, -2.15], ['D1', 3.2, 2.25], ['D2', 3.85, 2.25], ['ANT', 2.9, -3.2], ['P1', -4.5, -.75]].forEach(([t, x, z]) => g.fillText(t, sx(x), sz(z)));
-    g.beginPath(); g.arc(sx(-1.25), sz(-1.25), 6, 0, 7); g.fill();
+  /* geometry helpers: everything sits on y = 0 */
+  const rr = (w, d, r) => { const s = new T.Shape(), x = w / 2, y = d / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); return s; };
+  const slab = (w, h, d, r = .04, b = .02, shape) => { const g = new T.ExtrudeGeometry(shape || rr(w, d, r), { depth: h - 2 * b, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 8 }); g.translate(0, 0, b); g.rotateX(-Math.PI / 2); return g; };
+  const mat = (c, m, r, k = 1) => new T.MeshStandardMaterial({ color: c, metalness: m, roughness: r, envMapIntensity: k });
+  const add = (geo, m, x, y, z, to = G) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
+  const many = (geo, m, list, to = G) => { // list of [x, y, z, rotY, scaleX]
+    const im = new T.InstancedMesh(geo, m, list.length), d = new T.Object3D();
+    list.forEach(([x, y, z, ry = 0, sx = 1], i) => { d.position.set(x, y, z); d.rotation.y = ry; d.scale.set(sx, 1, 1); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+    im.castShadow = im.receiveShadow = true; im.frustumCulled = false; to.add(im); return im;
   };
-  const silk = tex(1024, 716, drawSilk);
+  const decal = (w, d, map, x, y, z, to, rough = .5) => { const g = new T.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); const o = add(g, new T.MeshStandardMaterial({ map, roughness: rough, metalness: 0, envMapIntensity: .5, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }), x, y, z, to); o.castShadow = false; return o; };
 
-  const mat = (c, m = .1, r = .6, e) => new T.MeshStandardMaterial({ color: c, metalness: m, roughness: r, emissive: e || 0 });
-  const green = mat(0x0b6e4f, .05, .55), edge = mat(0x083d2c, .1, .7);
-  const board = new T.Mesh(new T.BoxGeometry(BW, .16, BD), [edge, edge, new T.MeshStandardMaterial({ map: silk, roughness: .55, metalness: .05 }), edge, edge, edge]);
-  G.add(board);
+  const copper = mat(0xc8742b, .9, .3), silver = mat(0xdfe2e4, 1, .24), gold = mat(0xe8b953, 1, .26), tin = mat(0xc4c8ca, 1, .38);
+  const epoxy = mat(0x0c0d0f, 0, .42, .55), plastic = mat(0x0a0b0c, 0, .55, .5), ceramic = mat(0x8a6f49, .05, .55);
 
-  const copper = mat(0xc8742b, .85, .32), silver = mat(0xd9dcdc, .95, .25), gold = mat(0xe0b04a, .95, .28), black = mat(0x151918, .2, .55);
-  const box = (w, h, d, m, x, y, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); G.add(o); return o; };
-  const cyl = (r, h, m, x, y, z, seg = 20) => { const o = new T.Mesh(new T.CylinderGeometry(r, r, h, seg), m); o.position.set(x, y, z); G.add(o); return o; };
+  /* board */
+  const outline = rr(BW, BD, .3);
+  HOLES.forEach(([x, z]) => { const p = new T.Path(); p.absarc(x, -z, .15, 0, Math.PI * 2, true); outline.holes.push(p); });
+  const edge = mat(0x083d2c, .05, .6);
+  add(slab(BW, .16, BD, .3, .012, outline), edge, 0, -TOP, 0);
+  const sx = x => (x + BW / 2) * U, sz = z => (z + BD / 2) * U;
+  const drawSilk = g => {
+    const mask = css('--mask') || '#0b6e4f';
+    g.fillStyle = mask; g.fillRect(0, 0, TW, TH);
+    // buried layer: ground pour and stitching vias seen through the solder mask
+    g.strokeStyle = 'rgba(255,255,255,.055)'; g.lineWidth = .035 * U;
+    for (let x = -4.7; x <= 4.7; x += .24) { const q = Math.abs(x); g.beginPath(); g.moveTo(sx(x), sz(-3.3)); g.lineTo(sx(x), sz(-3.3 + (q % .72) * 1.4 + .3)); g.moveTo(sx(x), sz(3.3)); g.lineTo(sx(x), sz(3.3 - (q % .96) * 1.1 - .3)); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.1)';
+    for (let x = -4.2; x <= 4.21; x += .42) [-3.38, 3.4].forEach(z => { g.beginPath(); g.arc(sx(x), sz(z), .03 * U, 0, 7); g.fill(); });
+    const ink = g.fillStyle = g.strokeStyle = 'rgba(255,255,255,.92)';
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    const txt = (t, x, z, s = .19, w = 600) => { g.font = `${w} ${s * U}px "JetBrains Mono",monospace`; g.fillText(t, sx(x), sz(z)); };
+    txt('AASH SHAH', -4.15, 3.3, .27, 600); txt('EMBEDDED', -2.45, 3.3, .2, 400);
+    g.textAlign = 'right'; txt('REV C  2026', 4.15, 3.3, .2, 400); g.textAlign = 'left';
+    [['J1', 4.12, -2.5], ['U2', -4.3, 2.12], ['Y1', -3.12, 2.42], ['C1', -3.02, -2.95], ['D1', 3.2, 2.24], ['D2', 3.85, 2.24], ['ANT1', 2.75, -2.42], ['USB', -4.85, -.62]].forEach(a => txt(...a, .17, 400));
+    // corner brackets around the MCU, plus the pin 1 mark
+    g.lineWidth = .028 * U; const b = 1.56, l = .22;
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([i, j]) => { g.beginPath(); g.moveTo(sx(i * (b - l)), sz(j * b)); g.lineTo(sx(i * b), sz(j * b)); g.lineTo(sx(i * b), sz(j * (b - l))); g.stroke(); });
+    g.fillStyle = ink; g.beginPath(); g.moveTo(sx(-1.78), sz(-1.78)); g.lineTo(sx(-1.6), sz(-1.78)); g.lineTo(sx(-1.78), sz(-1.6)); g.fill();
+    g.strokeRect(sx(-4.18), sz(2.22), .84 * U, .74 * U);
+  };
+  const silk = tex(TW, TH, drawSilk);
+  {
+    const g = new T.ShapeGeometry(outline, 12), p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / BW + .5, p.getY(i) / BD + .5);
+    g.rotateX(-Math.PI / 2);
+    add(g, new T.MeshStandardMaterial({ map: silk, roughness: .5, metalness: 0, envMapIntensity: .4 }), 0, TOP + .001, 0).castShadow = false;
+  }
+  { const ring = new T.RingGeometry(.15, .27, 40); ring.rotateX(-Math.PI / 2); many(ring, gold, HOLES.map(([x, z]) => [x, TOP + .004, z])); }
 
-  // MCU
-  const chipTop = tex(256, 256, (g) => {
-    g.fillStyle = '#171b1a'; g.fillRect(0, 0, 256, 256);
-    g.fillStyle = '#c9d1cd'; g.font = '700 34px "JetBrains Mono",monospace'; g.textAlign = 'center';
-    g.fillText('AS-MCU', 128, 116); g.font = '500 20px "JetBrains Mono",monospace'; g.fillStyle = '#8b9792';
-    g.fillText('CORTEX-M4', 128, 148); g.fillText('2326 · IN', 128, 176);
-    g.beginPath(); g.arc(40, 40, 12, 0, 7); g.fillStyle = '#0c0e0d'; g.fill();
-  });
-  const chip = new T.Mesh(new T.BoxGeometry(2.2, .26, 2.2), [black, black, new T.MeshStandardMaterial({ map: chipTop, roughness: .5 }), black, black, black]);
-  chip.position.y = TOP + .15; G.add(chip);
+  /* parts you can point at. Each is a group, so it can lift off the board. */
+  const parts = [];
+  const part = (name, info, go) => { const g = new T.Group(); g.position.y = TOP; g.userData = { name, info, go, lift: 0, i: parts.length }; G.add(g); parts.push(g); return g; };
 
-  // pins + fan-out traces
-  const traces = [];
-  const N = 12, pitch = .16;
-  const seg = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); const o = box(L + .07, .02, .07, copper, (a[0] + b[0]) / 2, TOP + .01, (a[1] + b[1]) / 2); o.rotation.y = -Math.atan2(dz, dx); };
-  const via = (x, z) => { const o = new T.Mesh(new T.TorusGeometry(.07, .03, 6, 16), gold); o.rotation.x = Math.PI / 2; o.position.set(x, TOP + .02, z); G.add(o); };
+  /* U1: LQFP-64 microcontroller */
+  const mcu = part('U1 · Microcontroller', 'C, C++, FreeRTOS, ThreadX', '#skills');
+  const CH = 2.2, N = 16, pitch = .125;
+  {
+    add(slab(CH, .13, CH, .09, .03), epoxy, 0, .05, 0, mcu);        // lower moulding
+    add(slab(CH - .03, .17, CH - .03, .09, .045), epoxy, 0, .16, 0, mcu); // upper moulding with a chamfer
+    const etched = g => {
+      const S = 1024; g.clearRect(0, 0, S, S); g.textAlign = 'center'; g.fillStyle = '#e9eeec';
+      g.font = '600 172px "JetBrains Mono",monospace'; g.fillText('AS-MCU', S / 2, 470);
+      g.fillStyle = '#b4bdb9'; g.font = '400 86px "JetBrains Mono",monospace'; g.fillText('CORTEX-M4', S / 2, 600); g.fillText('2326  IND', S / 2, 712);
+      g.strokeStyle = '#e9eeec'; g.lineWidth = 9; g.lineJoin = g.lineCap = 'round'; // small pulse logo
+      g.beginPath(); g.moveTo(402, 280); g.lineTo(452, 280); g.lineTo(452, 205); g.lineTo(512, 205); g.lineTo(512, 280); g.lineTo(572, 280); g.lineTo(572, 205); g.lineTo(622, 205); g.stroke();
+      const r = g.createRadialGradient(138, 128, 4, 138, 138, 50); r.addColorStop(0, '#000'); r.addColorStop(.82, '#0a0b0c'); r.addColorStop(1, '#4a4f52'); // pin 1 dimple
+      g.fillStyle = r; g.beginPath(); g.arc(138, 138, 48, 0, 7); g.fill();
+    };
+    const chipTex = tex(1024, 1024, etched); mcu.userData.redraw = () => { etched(chipTex.image.getContext('2d')); chipTex.needsUpdate = true; };
+    decal(CH - .14, CH - .14, chipTex, 0, .332, 0, mcu, .42);
+    // gull-wing lead: out of the body, down, then a flat foot
+    const s = new T.Shape(); [[-.04, .185], [.1, .185], [.19, .05], [.36, .05], [.36, 0], [.155, 0], [.07, .135], [-.04, .135]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y));
+    const lead = new T.ExtrudeGeometry(s, { depth: .066, bevelEnabled: false }); lead.translate(CH / 2, 0, -.033);
+    const L = [], P = []; const pad = new T.BoxGeometry(.3, .012, .086); pad.translate(CH / 2 + .27, 0, 0);
+    for (let k = 0; k < 4; k++) for (let i = 0; i < N; i++) { const v = (i - (N - 1) / 2) * pitch, a = k * Math.PI / 2; const x = v * Math.sin(a), z = v * Math.cos(a); L.push([x, .008, z, a]); P.push([x, TOP + .005, z, a]); }
+    many(lead, silver, L, mcu); many(pad, gold, P);
+  }
+
+  /* fan-out traces */
+  const traces = [], segs = [], joints = [], vias = [];
   for (let side = 0; side < 4; side++) {
     const rot = ([u, v]) => side === 0 ? [u, v] : side === 1 ? [-v, u] : side === 2 ? [-u, -v] : [v, -u];
-    const maxOut = side % 2 ? 3.05 : 4.15;
+    const maxOut = side % 2 ? 2.9 : 4.1;
     for (let i = 0; i < N; i++) {
       const v = (i - (N - 1) / 2) * pitch;
-      const pin = rot([1.18, v]);
-      const p = box(.32, .05, .07, silver, pin[0], TOP + .04, pin[1]);
-      if (side % 2) p.rotation.y = Math.PI / 2;
-      if ((i * 7 + side * 3) % 5 === 0) continue; // unrouted pins
-      const k = 1.25, out = 1.55, end = maxOut - ((i * 13 + side * 5) % 4) * .3;
-      const pts = [[1.34, v], [out, v], [out + k * Math.abs(v), v * (1 + k)], [Math.max(end, out + k * Math.abs(v) + .2), v * (1 + k)]].map(rot);
-      for (let s = 1; s < pts.length; s++) seg(pts[s - 1], pts[s]);
-      via(...pts[pts.length - 1]);
-      traces.push(pts);
+      if ((i * 7 + side * 3) % 6 === 0) continue; // unrouted pins
+      const out = 1.6, bend = out + Math.abs(v), end = maxOut - ((i * 13 + side * 5) % 4) * .28;
+      const pts = [[1.45, v], [out, v], [bend, v * 2], [Math.max(end, bend + .2), v * 2]].map(rot);
+      for (let s = 1; s < pts.length; s++) segs.push([pts[s - 1], pts[s]]);
+      joints.push(pts[1], pts[2]); vias.push(pts[3]); traces.push(pts);
     }
   }
+  const ant = [[2.75, -2.75], [2.75, -3.25], [3, -3.25], [3, -2.75], [3.25, -2.75], [3.25, -3.25], [3.5, -3.25], [3.5, -2.75], [3.75, -2.75], [3.75, -3.25], [4, -3.25], [4, -2.75]];
+  const lay = (list, w, m, to, y) => many(new T.BoxGeometry(1, .012, w), m, list.map(([a, b]) => { const dx = b[0] - a[0], dz = b[1] - a[1]; return [(a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2, -Math.atan2(dz, dx), Math.hypot(dx, dz)]; }), to);
+  lay(segs, .05, copper, G, TOP + .006);
+  many(new T.CylinderGeometry(.025, .025, .012, 12), copper, joints.map(([x, z]) => [x, TOP + .006, z]));
+  { const g = new T.TorusGeometry(.062, .026, 8, 24); g.rotateX(Math.PI / 2); many(g, gold, vias.map(([x, z]) => [x, TOP + .012, z])); }
 
-  // header J1
-  for (let i = 0; i < 18; i++) { const z = -2.55 + i * .3; box(.26, .22, .26, black, 4.6, TOP + .11, z); box(.07, .55, .07, gold, 4.6, TOP + .4, z); }
-  // USB connector
-  box(.9, .32, .8, silver, -4.62, TOP + .16, 0);
-  box(.5, .16, .6, black, -4.95, TOP + .18, 0);
-  // crystal
-  const xt = box(.75, .2, .32, silver, -3.6, TOP + .1, 2.4); xt.scale.set(1, 1, 1);
-  // electrolytic cap
-  cyl(.42, .9, mat(0x1d2c5a, .3, .45), -3.6, TOP + .45, -2.55, 28);
-  cyl(.42, .02, silver, -3.6, TOP + .91, -2.55, 28);
-  // SMD passives
-  [[2.6, 2.75], [2.0, 2.75], [-2.3, 2.75], [-2.9, -2.75], [2.4, -2.75], [-2.3, -2.75]].forEach(([x, z], i) => {
-    const body = box(.36, .12, .18, i % 2 ? mat(0x6b5a3a, .1, .6) : black, x, TOP + .06, z);
-    box(.07, .13, .19, silver, x - .18, TOP + .065, z); box(.07, .13, .19, silver, x + .18, TOP + .065, z);
-    body.rotation.y = 0;
-  });
-  // PCB antenna meander
-  const ant = [[2.8, -2.7], [2.8, -3.2], [3.1, -3.2], [3.1, -2.7], [3.4, -2.7], [3.4, -3.2], [3.7, -3.2], [3.7, -2.7], [4.0, -2.7], [4.0, -3.2]];
-  for (let s = 1; s < ant.length; s++) seg(ant[s - 1], ant[s]);
-  // mounting holes
-  [[-4.6, -3.1], [4.6, -3.1], [-4.6, 3.1], [4.6, 3.1]].forEach(([x, z]) => { const o = new T.Mesh(new T.TorusGeometry(.18, .07, 8, 24), gold); o.rotation.x = Math.PI / 2; o.position.set(x, TOP + .01, z); G.add(o); });
+  /* antenna */
+  const antG = part('ANT1 · 2.4 GHz antenna', 'BLE and ESP-NOW projects', '#projects');
+  lay(ant.slice(1).map((p, i) => [ant[i], p]), .075, gold, antG, .008);
+  many(new T.CylinderGeometry(.0375, .0375, .012, 12), gold, ant.map(([x, z]) => [x, .008, z]), antG);
+  { const hit = add(new T.BoxGeometry(1.5, .2, .75), new T.MeshBasicMaterial({ visible: false }), 3.37, .1, -3, antG); hit.castShadow = hit.receiveShadow = false; }
 
-  // LEDs + glow sprites
-  const glowTex = tex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
-  const glow = (c, s) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: c, blending: T.AdditiveBlending, depthWrite: false, transparent: true })); sp.scale.set(s, s, 1); G.add(sp); return sp; };
-  const ledMat = c => new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1, roughness: .3 });
-  const pwr = box(.3, .14, .18, ledMat(0x20d47a), 3.35, TOP + .07, 2.55); const pwrG = glow(0x20d47a, 1.1); pwrG.position.set(3.35, TOP + .3, 2.55);
-  const st = box(.3, .14, .18, ledMat(0xff8a2a), 4.0, TOP + .07, 2.55); const stG = glow(0xff8a2a, 1.4); stG.position.set(4.0, TOP + .3, 2.55);
+  /* J1 header */
+  const j1 = part('J1 · Pin header', 'Every role so far', '#experience');
+  { const z = i => -2.15 + i * .29, a = Array.from({ length: 15 }, (_, i) => i);
+    many(slab(.27, .24, .27, .05, .02), plastic, a.map(i => [4.6, 0, z(i)]), j1); many(slab(.075, .72, .075, .01, .012), gold, a.map(i => [4.6, .02, z(i)]), j1); }
 
-  // signal pulses travelling along traces
-  const pulses = [];
-  const pulseColors = [0xffd34a, 0x35d4f2, 0xff5cb0, 0xffb066];
+  /* USB-C */
+  const usb = part('USB · Say hello', 'Plug in and get in touch', '#contact');
+  { const s = rr(.86, .34, .165), hole = rr(.76, .24, .118); s.holes.push(hole);
+    const shell = new T.ExtrudeGeometry(s, { depth: .95, bevelThickness: .01, bevelSize: .01, bevelOffset: -.01, bevelSegments: 1, curveSegments: 14 }); shell.rotateY(-Math.PI / 2);
+    add(shell, silver, -4.2, .18, 0, usb); add(new T.BoxGeometry(.1, .24, .74), plastic, -4.3, .18, 0, usb); add(slab(.7, .06, .5, .02, .01), plastic, -4.72, .15, 0, usb);
+    many(new T.BoxGeometry(.3, .02, .05), silver, [-.27, -.09, .09, .27].map(o => [-4.05, .012, o]), usb); }
+
+  /* U2 flash, Y1 crystal, C1 bulk capacitor */
+  const u2 = part('U2 · QSPI flash', 'See the driver work', '#projects');
+  { add(slab(.62, .2, .5, .03, .03), epoxy, -3.76, .04, 2.59, u2);
+    decal(.56, .44, tex(256, 200, g => { g.fillStyle = '#cfd6d3'; g.font = '600 62px "JetBrains Mono",monospace'; g.textAlign = 'center'; g.fillText('QSPI', 128, 100); g.font = '400 40px "JetBrains Mono",monospace'; g.fillText('128 Mb', 128, 152); }), -3.76, .243, 2.59, u2);
+    const l = []; for (let i = 0; i < 4; i++) { const x = -3.97 + i * .14; l.push([x, .03, 2.29], [x, .03, 2.89]); } many(new T.BoxGeometry(.06, .05, .13), silver, l, u2); }
+  const y1 = part('Y1 · Crystal', 'Where the timing starts', '#about');
+  add(slab(.74, .06, .34, .16, .01), tin, -2.75, 0, 2.7, y1); add(slab(.66, .24, .27, .13, .06), silver, -2.75, .04, 2.7, y1);
+  const c1 = part('C1 · Bulk capacitor', 'Low power design', '#about');
+  { add(slab(.86, .1, .86, .08, .02), plastic, -3.6, 0, -2.6, c1);
+    const p = [[0, 0], [.36, 0], [.38, .03], [.38, .1], [.355, .14], [.38, .18], [.38, .72], [.35, .76], [0, .76]].map(([x, y]) => new T.Vector2(x, y));
+    add(new T.LatheGeometry(p, 40), tin, -3.6, .1, -2.6, c1);
+    decal(.7, .7, tex(256, 256, g => { g.beginPath(); g.arc(128, 128, 122, 0, 7); g.clip(); g.fillStyle = '#15181b'; g.fillRect(0, 0, 256, 74); g.fillStyle = '#23272b'; g.font = '600 50px "JetBrains Mono",monospace'; g.textAlign = 'center'; g.fillText('100', 128, 146); g.fillText('25V', 128, 198); }), -3.6, .863, -2.6, c1); }
+
+  /* passives */
+  { const q = Math.PI / 4, s = [[2.72, 2.5, 0], [2.72, 2.8, 0], [-2.72, -2.5, 0], [-2.72, -2.8, 0], [2.42, -2.7, Math.PI / 2], [1.95, 1.95, -q], [-1.95, 1.95, q], [1.95, -1.95, q], [-1.95, -1.95, -q]];
+    many(slab(.2, .13, .17, .015, .015), ceramic, s.filter((_, i) => i % 2).map(([x, z, r]) => [x, TOP, z, r])); many(slab(.2, .09, .17, .015, .01), epoxy, s.filter((_, i) => !(i % 2)).map(([x, z, r]) => [x, TOP, z, r]));
+    many(slab(.07, .14, .18, .015, .015), tin, s.flatMap(([x, z, r]) => [-1, 1].map(k => [x + k * .13 * Math.cos(r), TOP, z - k * .13 * Math.sin(r), r]))); }
+
+  /* LEDs and light */
+  const glowTex = tex(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.2, 'rgba(255,255,255,.65)'); r.addColorStop(.5, 'rgba(255,255,255,.14)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+  const flat = new T.PlaneGeometry(1, 1); flat.rotateX(-Math.PI / 2);
+  // glows lie flat on the board: upright sprites were being sliced by it
+  const glow = (c, s) => { const o = new T.Mesh(flat, new T.MeshBasicMaterial({ map: glowTex, color: c, blending: T.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })); o.scale.set(s, 1, s); o.renderOrder = 2; G.add(o); return o; };
+  const led = (c, x) => { const m = new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4, roughness: .25 }); add(slab(.34, .05, .19, .02, .01), tin, x, TOP, 2.55); add(slab(.2, .13, .17, .03, .02), m, x, TOP + .02, 2.55); const g = glow(c, 1.5); g.position.set(x, TOP + .16, 2.55); return { m, g }; };
+  const pwr = led(0x20d47a, 3.35), st = led(0xff8a2a, 4);
+
+  /* signals running along the traces */
+  const pulses = [], pulseColors = [0xffd34a, 0x35d4f2, 0xff5cb0, 0xffb066];
   function newPulse(q) {
-    const pts = traces[Math.floor(Math.random() * traces.length)];
-    const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    q.pts = Math.random() < .5 ? pts : pts.slice().reverse(); if (q.pts !== pts) { const tot = L[L.length - 1]; q.L = L.map(x => tot - x).reverse(); } else q.L = L;
-    q.s = 0; q.v = 1.4 + Math.random() * 1.6; q.sp.material.color.setHex(pulseColors[Math.floor(Math.random() * 4)]);
+    const src = traces[Math.floor(Math.random() * traces.length)];
+    q.pts = Math.random() < .5 ? src : src.slice().reverse(); q.L = [0];
+    for (let i = 1; i < q.pts.length; i++) q.L.push(q.L[i - 1] + Math.hypot(q.pts[i][0] - q.pts[i - 1][0], q.pts[i][1] - q.pts[i - 1][1]));
+    q.s = 0; q.v = 1.4 + Math.random() * 1.6; const c = pulseColors[Math.floor(Math.random() * 4)]; q.dots.forEach(d => d.material.color.setHex(c));
   }
-  for (let i = 0; i < (mobile ? 8 : 16); i++) { const q = { sp: glow(0xffffff, .55) }; newPulse(q); q.s = Math.random() * q.L[q.L.length - 1]; pulses.push(q); }
-  const pAt = (q) => { let i = 1; while (i < q.L.length - 1 && q.L[i] < q.s) i++; const a = q.pts[i - 1], b = q.pts[i], t = (q.s - q.L[i - 1]) / ((q.L[i] - q.L[i - 1]) || 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+  const pAt = (q, s) => { s = Math.max(0, s); let i = 1; while (i < q.L.length - 1 && q.L[i] < s) i++; const a = q.pts[i - 1], b = q.pts[i], t = (s - q.L[i - 1]) / ((q.L[i] - q.L[i - 1]) || 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+  const place = q => q.dots.forEach((d, k) => { const [x, z] = pAt(q, q.s - k * .11); d.position.set(x, TOP + .03 + k * .001, z); });
+  for (let i = 0; i < (mobile ? 9 : 16); i++) { const q = { dots: [.42, .3, .2].map(s => glow(0xffffff, s)) }; newPulse(q); q.s = Math.random() * q.L[3]; place(q); pulses.push(q); }
 
-  // sizing
-  const fit = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < 1.1 ? 38 : 32; cam.updateProjectionMatrix(); render(); };
-  const boardRO = new ResizeObserver(fit); boardRO.observe(host);
+  /* sizing, colour */
+  // the canvas is larger than its box so corners are never cropped while the board spins
+  const PX = 1.36, PY = 1.2;
+  let W = 0, H = 0;
+  const fit = () => { W = host.clientWidth; H = host.clientHeight; if (!W || !H) return; renderer.setSize(W * PX, H * PY, false); cam.aspect = (W * PX) / (H * PY); cam.fov = 2 * Math.atan(Math.tan((W < 520 ? 39 : 36) * Math.PI / 360) * PY) * 180 / Math.PI; cam.updateProjectionMatrix(); render(); };
+  const recolor = () => { edge.color.set(css('--mask') || '#0b6e4f').multiplyScalar(.6); copper.color.set(css('--copper2') || '#c8742b'); };
+  const redraw = () => { drawSilk(silk.image.getContext('2d')); silk.needsUpdate = true; mcu.userData.redraw(); recolor(); render(); };
 
-  // follow the chosen board colour and theme
-  const recolor = () => { edge.color.set(css('--mask') || '#0b6e4f').multiplyScalar(.55); copper.color.set(css('--copper') || '#c8742b'); };
-  themeListeners.push(() => { drawSilk(silk.image.getContext('2d'), 1024, 716); silk.needsUpdate = true; recolor(); render(); });
-  recolor();
+  /* pointer: tilt, drag to spin, point at a part */
+  const tip = $('#partTip'), ray = new T.Raycaster(), ptr = new T.Vector2(), v3 = new T.Vector3();
+  let tx = 0, ty = 0, rx = 0, ry = 0, yaw = 0, vel = 0, drag = null, hot = null;
+  const born = performance.now() / 1000;
+  const pick = e => { const r = host.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width * 2 - 1) / PX, (1 - (e.clientY - r.top) / r.height * 2) / PY); ray.setFromCamera(ptr, cam); let o = ray.intersectObjects(parts, true)[0]?.object; while (o && !o.userData.name) o = o.parent; return o || null; };
+  const setHot = p => { if (p === hot) return; hot = p; host.classList.toggle('hot', !!p); tip.hidden = !p; if (p) { tip.firstElementChild.textContent = p.userData.name; tip.lastElementChild.textContent = p.userData.info; } if (reduce) render(); };
+  const jump = p => { const el = $(p.userData.go); if (el) { el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); history.replaceState(null, '', p.userData.go); } };
+  if (finePointer) addEventListener('pointermove', e => { const r = host.getBoundingClientRect(); if (r.bottom < 0) return; tx = Math.max(-1.4, Math.min(1.4, ((e.clientX - r.left) / r.width - .5) * 2)); ty = Math.max(-1.2, Math.min(1.2, ((e.clientY - r.top) / r.height - .5) * 2)); if (reduce) render(); }, { passive: true });
+  host.addEventListener('pointerdown', e => { if (e.button) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e.clientX, moved: false }; });
+  host.addEventListener('pointermove', e => {
+    if (drag && e.pointerId === drag.id) {
+      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) { drag.moved = true; try { host.setPointerCapture(drag.id); } catch (err) {} host.classList.add('grab'); setHot(null); }
+      if (drag.moved) { const d = (e.clientX - drag.last) * .008; yaw += d; vel = d; if (reduce) render(); }
+      drag.last = e.clientX;
+    } else if (e.pointerType === 'mouse') setHot(pick(e));
+  });
+  host.addEventListener('pointerup', e => {
+    if (drag && !drag.moved) { const p = pick(e); if (p && (e.pointerType === 'mouse' || p === hot)) jump(p); else setHot(p); } // touch: first tap names it, second tap goes there
+    drag = null; host.classList.remove('grab');
+  });
+  host.addEventListener('pointercancel', () => { drag = null; host.classList.remove('grab'); });
+  host.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !drag) setHot(null); });
 
-  // interaction
-  let tx = 0, ty = 0, rx = 0, ry = 0;
-  const onMove = e => { const r = host.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width - .5) * 2; ty = ((e.clientY - r.top) / r.height - .5) * 2; if (reduce) render(); };
-  addEventListener('pointermove', onMove, { passive: true });
-  host.addEventListener('pointerleave', () => { tx = ty = 0; });
-
+  const ease = t => 1 - (1 - t) ** 4;
   function pose(t) {
-    rx += (ty * .22 - rx) * .06; ry += (tx * .45 - ry) * .06;
-    const sc = Math.min(1, scrollY / innerHeight);
-    G.rotation.set(-.05 + rx + sc * .25, -.45 + ry + (reduce ? 0 : Math.sin(t * .25) * .08) + sc * .6, reduce ? 0 : Math.sin(t * .4) * .03);
-    G.position.y = reduce ? 0 : Math.sin(t * .8) * .08;
+    rx += (ty * .16 - rx) * .07; ry += (tx * .28 - ry) * .07;
+    if (!drag) { yaw += vel; vel *= .95; if (Math.abs(vel) < .0004) { vel = 0; const home = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2; if (!hot) yaw += (home - yaw) * .012; } }
+    const sc = Math.min(1, scrollY / innerHeight), idle = reduce || hot ? 0 : 1;
+    G.rotation.set(-.02 + rx + sc * .25, -.42 + ry + yaw + (reduce ? 0 : Math.sin(t * .25) * .07) + sc * .6, 0);
+    G.position.y = reduce ? 0 : Math.sin(t * .8) * .06 * idle;
+    parts.forEach(p => { // assembly drop on load, then lift while pointed at
+      const d = p.userData, a = reduce ? 1 : ease(Math.max(0, Math.min(1, (t - born - .15 - d.i * .1) / .9)));
+      d.lift += ((p === hot ? .32 : 0) - d.lift) * (reduce ? 1 : .16);
+      p.position.y = TOP + d.lift + (1 - a) * 3.2;
+    });
+    if (hot) {
+      G.updateMatrixWorld(); const b = new T.Box3().setFromObject(hot); b.getCenter(v3); v3.y = b.max.y; v3.z = b.min.z; v3.project(cam);
+      const w = tip.offsetWidth / 2 + 6, x = Math.max(w, Math.min(W - w, (v3.x * PX + 1) / 2 * W)), y = Math.max(tip.offsetHeight + 14, (1 - v3.y * PY) / 2 * H);
+      tip.style.transform = `translate(${x}px,${y - 12}px) translate(-50%,-100%)`;
+    }
   }
-  function render() { pose(performance.now() / 1000); renderer.render(scene, cam); }
+  function render() { if (!W) return; pose(performance.now() / 1000); renderer.render(scene, cam); }
 
-  let run = !reduce, onScreen = true, raf = 0, last = performance.now();
+  let onScreen = true, lost = false, raf = 0, last = performance.now();
   function tick(now) {
     const t = now / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
     pose(t);
     const blink = Math.floor(t) % 2 === 0; // 1 Hz blinky
-    st.material.emissiveIntensity = blink ? 1.6 : .08; stG.visible = blink;
-    pwrG.material.opacity = .75 + Math.sin(t * 3) * .15;
-    pulses.forEach(q => { q.s += q.v * dt; if (q.s > q.L[q.L.length - 1]) newPulse(q); const [x, z] = pAt(q); q.sp.position.set(x, TOP + .08, z); });
+    st.m.emissiveIntensity = blink ? 1.8 : .05; st.g.visible = blink; pwr.g.material.opacity = .75 + Math.sin(t * 3) * .15;
+    pulses.forEach(q => { q.s += q.v * dt; if (q.s > q.L[3]) newPulse(q); place(q); });
     renderer.render(scene, cam);
-    if (run && onScreen && !document.hidden) raf = requestAnimationFrame(tick);
+    raf = requestAnimationFrame(tick);
   }
-  const start = () => { cancelAnimationFrame(raf); if (run && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } };
-  const boardIO = new IntersectionObserver(es => { onScreen = es[0].isIntersecting; start(); }); boardIO.observe(host);
+  const start = () => { cancelAnimationFrame(raf); if (!reduce && !lost && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; start(); host.classList.remove('ready'); });
+  renderer.domElement.addEventListener('webglcontextrestored', () => { lost = false; host.classList.add('ready'); start(); });
+  const boardIO = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; start(); }); boardIO.observe(host);
   document.addEventListener('visibilitychange', start);
-  if (reduce) { pulses.forEach(q => { const [x, z] = pAt(q); q.sp.position.set(x, TOP + .08, z); }); addEventListener('scroll', render, { passive: true }); }
+  if (reduce) addEventListener('scroll', render, { passive: true });
+  recolor();
+  const boardRO = new ResizeObserver(fit); boardRO.observe(host);
+  themeListeners.push(redraw);
+  // canvas text needs the web font: draw again once it has arrived
+  if (document.fonts) Promise.all(['600', '400'].map(w => document.fonts.load(`${w} 40px "JetBrains Mono"`))).then(redraw).catch(() => {});
   fit(); start();
 }
 safe('board', () => { if (window.THREE) initBoard(); else addEventListener('load', () => safe('board-late', initBoard)); });
@@ -383,7 +493,7 @@ safe('board', () => { if (window.THREE) initBoard(); else addEventListener('load
 safe('scope', () => {
   const cv = $('#scope'), g = cv.getContext('2d'), out = $('#readout');
   const on = [true, true, true, false];
-  let w = 0, h = 0, dpr = 1, running = !reduce, t0 = performance.now(), tFrozen = 0, raf = 0, onScreen = false;
+  let w = 0, h = 0, dpr = 1, running = !reduce, t0 = performance.now(), tFrozen = 0, raf = 0, onScreen = false, shown = '';
   const COL = ['#f2d33a', '#35d4f2', '#ff5cb0', '#6aa8ff'];
   const MSG = 'HI, I AM AASH. FIRMWARE ENGINEER. ';
   const BIT = .22, FRAME = 10, GAP = 2;
@@ -447,13 +557,14 @@ safe('scope', () => {
     // trigger marker
     g.fillStyle = '#f2d33a'; g.beginPath(); g.moveTo(w - 2, dy * 1.6 - 5); g.lineTo(w - 10, dy * 1.6); g.lineTo(w - 2, dy * 1.6 + 5); g.fill();
 
-    out.innerHTML = [
+    const html = [
       on[0] && `<span style="color:${COL[0]}"><b>CH1</b> 1.00 kHz · 3.28 Vpp</span>`,
       on[1] && `<span style="color:${COL[1]}"><b>CH2</b> PWM duty ${Math.round(duty * 100)}%</span>`,
       on[2] && `<span style="color:${COL[2]}"><b>CH3</b> UART 115200 8N1</span>`,
       on[3] && `<span style="color:${COL[3]}"><b>CH4</b> I2C SCL 400 kHz</span>`,
       `<span>200 µs/div</span>`
     ].filter(Boolean).join('');
+    if (html !== shown) out.innerHTML = shown = html;
   }
   function loop() { draw(curT()); if (running && onScreen && !document.hidden) raf = requestAnimationFrame(loop); }
   const go = () => { cancelAnimationFrame(raf); if (running && onScreen) raf = requestAnimationFrame(loop); };
@@ -471,44 +582,50 @@ safe('scope', () => {
 
 /* ================= MULTIMETER ================= */
 safe('dmm', () => {
-  const svg = $('#seg'), unit = $('#dmmUnit'), cap = $('#dmmCap'), knob = $('#dmmKnob'), modesEl = $('#dmmModes');
-  const yrs = yearsSince(START_FULLTIME);
+  const svg = $('#seg'), unit = $('#dmmUnit'), name = $('#dmmName'), ttl = $('#dmmTitle'), cap = $('#dmmCap'), knob = $('#dmmKnob'), modesEl = $('#dmmModes'), hold = $('#dmmHold');
+  // k: button label, v + u: the reading, t: what was measured, c: the detail
   const MODES = [
-    { k: 'YRS', v: yrs.toFixed(1), u: 'yrs', c: 'Years as a full-time embedded engineer, counted live from June 2023.' },
-    { k: 'BAT', v: '47', u: '% more', c: 'Battery life gained on the insulin pump, from 15 to 22 hours, with STOP and STANDBY modes.' },
-    { k: 'MCU', v: '7', u: 'families', c: 'Microcontroller families I have shipped firmware on: STM32, nRF52, ESP32, MSP430, ATmega, LPC2148 and Raspberry Pi.' },
-    { k: 'BUS', v: '8', u: 'buses', c: 'Buses and radios I bring up: I2C, I2S, SPI, UART, USB, CAN, BLE and ESP-NOW.' },
-    { k: 'PRJ', v: String(PROJECTS.length + FREELANCE.length), u: 'builds', c: 'Projects on this page, including the ones I built with students.' },
-    { k: 'GPA', v: '8.60', u: '/ 10', c: 'B.Tech CGPA in Electronics and Telecommunication, KJ Somaiya, 2023.' }
+    { k: 'MCU families', v: '7', u: 'families', t: 'Microcontrollers and boards', c: 'STM32, nRF52, ESP32, MSP430, ATmega, LPC2148, Raspberry Pi.' },
+    { k: 'Interfaces', v: '8', u: 'buses', t: 'Wired buses and radios', c: 'I2C, I2S, SPI, UART, USB, CAN, BLE, ESP-NOW.' },
+    { k: 'RTOS', v: '3', u: 'kernels', t: 'Real-time kernels', c: 'FreeRTOS, ThreadX and Zephyr.' },
+    { k: 'Drivers', v: '16', u: 'or more', t: 'Device drivers written', c: 'QSPI flash, FRAM, haptics, keypad, force sensor and others.' },
+    { k: 'Debug tools', v: '4', u: 'tools', t: 'Bring-up and debugging', c: 'JTAG / SWD, GDB, OpenOCD, logic analyser.' },
+    { k: 'Projects', v: String(PROJECTS.length + FREELANCE.length), u: 'builds', t: 'Projects on this page', c: `${PROJECTS.length} hardware projects and ${FREELANCE.length} built with students.` }
   ];
   // 7-segment geometry (digit box 40x68)
   const S = { a: 'M6 2h28l-5 6H11z', b: 'M35 4l3 4v23l-4 3-4-4V9z', c: 'M35 37l3 4v23l-3 4-5-5V41z', d: 'M6 66h28l-5-6H11z', e: 'M5 37l4 4v22l-4 4-3-4V41z', f: 'M5 4l5 5v21l-4 4-4-3V8z', g: 'M7 34l4-4h18l4 4-4 4H11z' };
   const MAP = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcfgd', '-': 'g', ' ': '' };
-  const ND = 4;
-  svg.innerHTML = Array.from({ length: ND }, (_, i) => `<g transform="translate(${12 + i * 52},6)">${Object.entries(S).map(([k, d]) => `<path data-s="${k}" d="${d}" class="off"/>`).join('')}<circle cx="45" cy="66" r="3.4" class="off" data-s="dp"/></g>`).join('');
+  const ND = 3;
+  svg.innerHTML = Array.from({ length: ND }, (_, i) => `<g transform="translate(${4 + i * 52},6)">${Object.entries(S).map(([k, d]) => `<path data-s="${k}" d="${d}" class="off"/>`).join('')}<circle cx="46" cy="66" r="3.6" class="off" data-s="dp"/></g>`).join('');
   const digits = $$('g', svg);
   function show(str) {
-    let chars = [], dps = [];
+    const chars = [], dps = [];
     for (const ch of str) { if (ch === '.') dps[chars.length - 1] = true; else chars.push(ch); }
     while (chars.length < ND) { chars.unshift(' '); dps.unshift(false); }
     digits.forEach((dg, i) => $$('[data-s]', dg).forEach(p => { const s = p.dataset.s; p.setAttribute('class', (s === 'dp' ? dps[i] : (MAP[chars[i]] || '').includes(s)) ? 'on' : 'off'); }));
   }
-  modesEl.innerHTML = MODES.map((m, i) => `<li><button type="button" data-i="${i}" aria-pressed="false">${m.k}</button></li>`).join('');
-  let cur = -1, auto = !reduce, timer = 0, scr = 0;
+  const ANG = i => -100 + i * 40;
+  knob.insertAdjacentHTML('beforebegin', MODES.map((_, i) => `<i class="tick" style="--a:${ANG(i)}deg"></i>`).join(''));
+  const ticks = $$('.tick', knob.parentNode);
+  modesEl.innerHTML = MODES.map((m, i) => `<li><button type="button" data-i="${i}" aria-pressed="false"><span>${m.k}</span><b>${m.v}<small>${m.u}</small></b></button></li>`).join('');
+  let cur = -1, auto = !reduce, seen = false, timer = 0, scr = 0;
   function set(i) {
     cur = (i + MODES.length) % MODES.length; const m = MODES[cur];
-    $('.pointer', knob).style.transform = `rotate(${-100 + cur * 40}deg)`;
+    $('.pointer', knob).style.transform = `rotate(${ANG(cur)}deg)`;
+    ticks.forEach((t, j) => t.classList.toggle('on', j === cur));
     $$('button', modesEl).forEach((b, j) => b.setAttribute('aria-pressed', j === cur));
-    unit.textContent = m.u; cap.textContent = m.c;
+    name.textContent = m.k; unit.textContent = m.u; ttl.textContent = m.t; cap.textContent = m.c;
     clearInterval(scr);
     if (reduce) { show(m.v); return; }
-    let n = 0; scr = setInterval(() => { if (++n > 7) { clearInterval(scr); show(m.v); return; } show(String(Math.floor(Math.random() * 9999)).padStart(4, ' ')); }, 55);
+    let n = 0; scr = setInterval(() => { if (++n > 6) { clearInterval(scr); show(m.v); return; } show(m.v.replace(/\d/g, () => Math.floor(Math.random() * 10))); }, 50);
   }
-  const stopAuto = () => { auto = false; clearInterval(timer); };
-  knob.addEventListener('click', () => { stopAuto(); set(cur + 1); });
-  modesEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { stopAuto(); set(+b.dataset.i); } });
-  set(0);
-  if (auto) timer = setInterval(() => { if (!document.hidden) set(cur + 1); }, 3600);
+  const mark = () => { hold.textContent = auto ? 'AUTO' : 'HOLD'; };
+  const pickMode = i => { auto = false; clearInterval(timer); mark(); $('#dmmInfo').setAttribute('aria-live', 'polite'); set(i); };
+  knob.addEventListener('click', () => pickMode(cur + 1));
+  modesEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickMode(+b.dataset.i); });
+  set(0); mark();
+  const dmmIO = new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; }); dmmIO.observe(svg);
+  if (auto) timer = setInterval(() => { if (!document.hidden && seen && !$('.dmm').matches(':hover')) set(cur + 1); }, 4200);
 });
 
 /* ================= PINOUT ================= */
@@ -606,7 +723,7 @@ safe('projects', () => {
   wrap.innerHTML = PROJECTS.map((p, i) => `<article class="card rv${p.featured ? ' featured' : ''}" data-cat="${p.cat.join(' ')}" data-k="${(p.name + ' ' + p.tags.join(' ') + ' ' + p.text).toLowerCase().replace(/"/g, '')}">
     <div class="art${p.img ? ' has-photo' : ''}">${art(p, i)}</div>
     <div class="body"><div class="ref">${p.ref} · ${p.kind}${p.featured ? ' <span class="feat">Featured</span>' : ''}</div>
-    <h3>${p.name}</h3><p>${p.text}</p>${p.more ? `<p class="more">${p.more}</p>` : ''}
+    <h3>${p.name}</h3><p>${p.text}</p>${p.more ? `<div class="more" id="more${i}"><p>${p.more}</p></div><button type="button" class="more-btn" aria-expanded="false" aria-controls="more${i}">More detail</button>` : ''}
     <ul class="tags">${p.tags.map(t => `<li>${t}</li>`).join('')}</ul>
     ${p.url ? `<a class="go" href="${p.url}" target="_blank" rel="noopener">${gh}View the code on GitHub</a>` : `<span class="go none">${p.note || 'Code not public yet'}</span>`}
     </div></article>`).join('');
@@ -619,9 +736,9 @@ safe('projects', () => {
   $('#freelanceCards').innerHTML = FREELANCE.map((f, i) => `<article class="card rv">
     <div class="art placeholder-art"><svg viewBox="0 0 100 60" aria-hidden="true"><rect x="30" y="14" width="40" height="30" rx="4"/><circle cx="50" cy="29" r="8"/><path d="M38 14l4-6h16l4 6"/></svg><span>Photo coming soon</span></div>
     <div class="body"><div class="ref">F${i + 1} · Built with students</div><h3>${f.name}</h3><p>${f.text}</p><ul class="tags">${f.tags.map(t => `<li>${t}</li>`).join('')}</ul></div></article>`).join('');
-  if (finePointer && !reduce) $$('.card').forEach(c => {
-    c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; c.style.transform = `rotateX(${-y * 7}deg) rotateY(${x * 9}deg) translateZ(6px)`; });
-    c.addEventListener('pointerleave', () => { c.style.transform = ''; });
+  wrap.addEventListener('click', e => {
+    const b = e.target.closest('.more-btn'); if (!b) return;
+    const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); b.textContent = o ? 'Less detail' : 'More detail'; b.previousElementSibling.classList.toggle('open', o);
   });
 });
 
@@ -681,11 +798,30 @@ safe('term', () => {
   termIO.observe(pre);
 });
 
+/* ================= HOVER: tilt and a light that follows the pointer ================= */
+safe('hover', () => {
+  if (!finePointer) return;
+  $$('.card, .rcard, .sheet, .edu-card, .paper, .clinks a').forEach(c => {
+    const tilt = c.classList.contains('card') && !reduce;
+    c.classList.add('lit-edge');
+    c.addEventListener('pointermove', e => {
+      const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      c.style.setProperty('--mx', x * 100 + '%'); c.style.setProperty('--my', y * 100 + '%');
+      if (tilt) { c.style.setProperty('--rx', (.5 - y) * 6 + 'deg'); c.style.setProperty('--ry', (x - .5) * 8 + 'deg'); c.style.setProperty('--px', (.5 - x) * 14 + 'px'); c.style.setProperty('--py', (.5 - y) * 10 + 'px'); }
+    });
+    if (tilt) c.addEventListener('pointerleave', () => ['--rx', '--ry', '--px', '--py'].forEach(k => c.style.removeProperty(k)));
+  });
+});
+
 /* ================= REVEAL ON SCROLL ================= */
 safe('reveal', () => {
-  if (reduce || !('IntersectionObserver' in window)) return;
-  $$('.sheet, .photo, .pinout, .timing, .edu-card, .paper, .clinks, .term, .bench-grid > *, .sec-title').forEach(e => e.classList.add('rv'));
-  const revealIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  if (reduce || !('IntersectionObserver' in window)) { $$('.rv').forEach(e => e.classList.remove('rv')); return; }
+  $$('.sheet, .pinout, .timing, .edu-card, .paper, .clinks, .term, .bench-grid > *, .sec-title').forEach(e => e.classList.add('rv'));
+  // drop the classes afterwards so they cannot override an element's own hover transitions
+  const revealIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const t = e.target; t.classList.add('in'); revealIO.unobserve(t); setTimeout(() => t.classList.remove('rv', 'in'), 800); }), { rootMargin: '0px 0px -6% 0px' });
   $$('.rv').forEach(e => revealIO.observe(e));
 });
+
+/* Sections above are filled in by script, so a link like /#projects has to be found again */
+if (location.hash.length > 1) { const el = document.getElementById(location.hash.slice(1)); if (el) addEventListener('load', () => el.scrollIntoView({ behavior: 'instant' })); }
 }
