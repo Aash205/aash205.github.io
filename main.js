@@ -3,7 +3,8 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement;
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches; // set by the device, often by battery saver
+const reduce = lessMotion && root.dataset.motion !== 'on'; // the visitor can still ask for animations
 const finePointer = matchMedia('(pointer: fine)').matches;
 const css = n => getComputedStyle(root).getPropertyValue(n).trim();
 const safe = (name, fn) => { try { fn(); } catch (e) { console.warn(name, e); } };
@@ -120,6 +121,20 @@ safe('nav', () => {
   $$('main section[id]').forEach(s => navIO.observe(s));
   $('#yr').textContent = new Date().getFullYear();
 });
+
+/* ================= MOTION CHOICE + EXPANDERS ================= */
+safe('motion', () => {
+  if (!lessMotion) return;
+  const n = $('#motionNote'), b = $('button', n);
+  $('span', n).textContent = reduce ? 'Your device asks for less motion, so animations are off.' : 'Animations are on for this site.';
+  b.textContent = reduce ? 'Play animations' : 'Turn them off';
+  b.addEventListener('click', () => { try { if (reduce) localStorage.setItem('as-motion', 'on'); else localStorage.removeItem('as-motion'); } catch (e) {} location.reload(); });
+  n.hidden = false;
+});
+
+// Phones fold long text behind a button; wider screens always show it (see .xp in style.css)
+const expand = (b, on) => { b.setAttribute('aria-expanded', on); document.getElementById(b.getAttribute('aria-controls')).classList.toggle('open', on); };
+document.addEventListener('click', e => { const b = e.target.closest('.xp-btn'); if (b) expand(b, b.getAttribute('aria-expanded') !== 'true'); });
 
 /* ================= BACKGROUND: PCB traces + schematic symbols ================= */
 safe('bg', () => {
@@ -667,6 +682,7 @@ safe('pinout', () => {
   function apply() {
     const sp = selPins(), H = new Set(selHits());
     targets().forEach(t => { t.classList.toggle('hit', sp.length > 0 && H.has(t)); });
+    $('#cards').dispatchEvent(new Event('pins'));
     pinEls.forEach((e, i) => { e.classList.toggle('lit', sel.has(i)); e.setAttribute('aria-pressed', sel.has(i)); });
     const names = [...sel].map(i => pins[i].nm).join(', ');
     if (sp.length) {
@@ -754,10 +770,27 @@ safe('projects', () => {
     const b = e.target.closest('button'); if (!b) return;
     $$('button', fl).forEach(x => x.setAttribute('aria-pressed', x === b));
     $$('.card', wrap).forEach(c => c.classList.toggle('hide', b.dataset.f !== 'all' && !c.dataset.cat.split(' ').includes(b.dataset.f)));
+    fold();
   });
+  // phones start with two projects (or the ones matching the lit pins); .fold only hides cards there
+  const all = $('#showAll'); let open = false;
+  function fold() {
+    const list = $$('.card', wrap).filter(c => !c.classList.contains('hide')), hit = list.filter(c => c.classList.contains('hit'));
+    const first = hit.length ? hit : list.length > 3 ? list.slice(0, 2) : list;
+    list.forEach(c => c.classList.toggle('fold', !open && !first.includes(c)));
+    all.hidden = first.length === list.length; all.setAttribute('aria-expanded', open);
+    all.textContent = open ? 'Show fewer projects' : `Show all ${list.length} projects`;
+  }
+  all.addEventListener('click', () => { open = !open; fold(); if (!open) $('#projects').scrollIntoView({ behavior: 'instant' }); });
+  wrap.addEventListener('pins', () => { open = false; fold(); });
+  fold();
   $('#sideCards').innerHTML = SIDE_PROJECTS.map((f, i) => `<article class="card rv">
     <div class="art placeholder-art"><svg viewBox="0 0 100 60" aria-hidden="true"><rect x="30" y="14" width="40" height="30" rx="4"/><circle cx="50" cy="29" r="8"/><path d="M38 14l4-6h16l4 6"/></svg><span>Photo coming soon</span></div>
     <div class="body"><div class="ref">S${i + 1} · Side project</div><h3>${f.name}</h3><p>${f.text}</p><ul class="tags">${f.tags.map(t => `<li>${t}</li>`).join('')}</ul></div></article>`).join('');
+  // phones swipe through the side projects; the line below shows how far along they are
+  const deck = $('#sideCards'), fill = $('#deckBar i');
+  const along = () => { fill.style.transform = `scaleX(${Math.min(1, (deck.scrollLeft + deck.clientWidth) / deck.scrollWidth)})`; };
+  deck.addEventListener('scroll', along, { passive: true }); const deckRO = new ResizeObserver(along); deckRO.observe(deck);
   wrap.addEventListener('click', e => {
     const b = e.target.closest('.more-btn'); if (!b) return;
     const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); b.textContent = o ? 'Less detail' : 'More detail'; b.previousElementSibling.classList.toggle('open', o);
@@ -777,7 +810,7 @@ safe('timing', () => {
   }).join('');
   let ticks = ''; for (let y = 2022; y <= Math.floor(T1); y++) ticks += `<span style="left:${pct(y)}%">${y}</span>`;
   tl.innerHTML = rows + `<div class="axis">${ticks}</div>`;
-  rl.innerHTML = ROLES.map((r, i) => `<article class="rcard rv${i < 2 ? ' big' : ''}" id="role${i}" style="--c:var(${r.c})" data-k="${(r.org + ' ' + r.title + ' ' + r.pts.join(' ')).toLowerCase().replace(/"/g, '')}"><div class="when">${fmt(r.from)} to ${r.to ? fmt(r.to) : 'now'}</div><h3>${r.title}</h3><div class="org">${r.org}${r.small ? ` <small>${r.small}</small>` : ''}</div>${r.before ? `<div class="before">Earlier: ${r.before}</div>` : ''}<ul>${r.pts.map(t => `<li>${t}</li>`).join('')}</ul></article>`).join('');
+  rl.innerHTML = ROLES.map((r, i) => `<article class="rcard rv${i < 2 ? ' big' : ''}" id="role${i}" style="--c:var(${r.c})" data-k="${(r.org + ' ' + r.title + ' ' + r.pts.join(' ')).toLowerCase().replace(/"/g, '')}"><div class="when">${fmt(r.from)} to ${r.to ? fmt(r.to) : 'now'}</div><h3>${r.title}</h3><div class="org">${r.org}${r.small ? ` <small>${r.small}</small>` : ''}</div>${r.before ? `<div class="before">Earlier: ${r.before}</div>` : ''}<button type="button" class="xp-btn" aria-expanded="${i === 0}" aria-controls="roleMore${i}">What I did</button><div class="xp${i === 0 ? ' open' : ''}" id="roleMore${i}"><ul>${r.pts.map(t => `<li>${t}</li>`).join('')}</ul></div></article>`).join('');
   const sel = i => { $$('.pulse', tl).forEach(p => p.classList.toggle('sel', +p.dataset.i === i)); $$('.rcard', rl).forEach((c, j) => c.classList.toggle('sel', j === i)); };
   // a label too long for its bar sits beside it, on the side with more room
   const place = () => $$('.pulse', tl).forEach(p => {
@@ -787,7 +820,7 @@ safe('timing', () => {
     p.classList.add(left > right ? 'out-l' : 'out-r');
   });
   const laneRO = new ResizeObserver(place); laneRO.observe(tl); document.fonts?.ready.then(place);
-  tl.addEventListener('click', e => { const p = e.target.closest('.pulse'); if (p) { sel(+p.dataset.i); $('#role' + p.dataset.i).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); } });
+  tl.addEventListener('click', e => { const p = e.target.closest('.pulse'); if (!p) return; const c = $('#role' + p.dataset.i); sel(+p.dataset.i); $$('.xp-btn', rl).forEach(b => expand(b, c.contains(b))); setTimeout(() => c.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }), reduce ? 0 : 400); }); // wait for it to unfold
   tl.addEventListener('pointerover', e => { const p = e.target.closest('.pulse'); if (p) sel(+p.dataset.i); });
 });
 
@@ -840,6 +873,20 @@ safe('hover', () => {
       if (tilt) { c.style.setProperty('--rx', (.5 - y) * 6 + 'deg'); c.style.setProperty('--ry', (x - .5) * 8 + 'deg'); c.style.setProperty('--px', (.5 - x) * 14 + 'px'); c.style.setProperty('--py', (.5 - y) * 10 + 'px'); }
     });
     if (tilt) c.addEventListener('pointerleave', () => ['--rx', '--ry', '--px', '--py'].forEach(k => c.style.removeProperty(k)));
+  });
+});
+
+/* ================= TOUCH: the card you are reading wakes up, and light answers a tap ================= */
+safe('touch', () => {
+  if (finePointer) return;
+  const cards = $$('.card, .rcard, .sheet, .edu-card, .paper, .clinks a');
+  const nearIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('near', e.isIntersecting)), { rootMargin: '-42% 0px -42% 0px' });
+  cards.forEach(c => {
+    nearIO.observe(c); c.classList.add('lit-edge'); let t;
+    c.addEventListener('pointerdown', e => {
+      const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px');
+      c.classList.add('tapped'); clearTimeout(t); t = setTimeout(() => c.classList.remove('tapped'), 450);
+    }, { passive: true });
   });
 });
 

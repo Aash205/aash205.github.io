@@ -267,8 +267,9 @@ figure{margin:0}
 .rv.in{opacity:1;translate:none}
 
 @media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-  .rv{opacity:1;translate:none}
+  :root:not([data-motion=on]),:root:not([data-motion=on]) *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  :root:not([data-motion=on]) *::before,:root:not([data-motion=on]) *::after{animation:none!important;transition:none!important}
+  :root:not([data-motion=on]) .rv{opacity:1;translate:none}
 }
 
 /* ---------- Added with resume content ---------- */
@@ -437,4 +438,46 @@ a,button,.pin{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .gnote b{color:var(--ink)}
   .gnote b::after{content:":"}
   .gnote a{display:inline-block;padding:10px 0;margin:-10px 0;color:var(--copper);text-underline-offset:4px}
+}
+
+/* ---------- Shorter and livelier on phones ---------- */
+.motion-note{margin:14px 0 0;font-size:15px;color:var(--mute)}
+.motion-note[hidden],.show-all,.xp-btn,.deck-bar{display:none}
+.motion-note .linkish{min-height:44px}
+.lit-edge.tapped::after{opacity:1}
+/* the card in the middle of a touch screen gets what hover gives a mouse */
+.card.near{box-shadow:var(--shadow),0 0 0 1px var(--copper)}
+.card.near .art img{scale:1.04}
+.card.near .art polyline{animation:sweep 1.2s ease-out}
+.card.near .tags li{background:color-mix(in srgb,var(--copper) 18%,var(--bg2))}
+@keyframes sweep{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% 0 -20% 0)}}
+.timing.rv.in .pulse{animation:rise .7s ease-out}
+@keyframes rise{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media (max-width:760px),(max-width:960px) and (max-height:500px) and (orientation:landscape){
+  .sec{padding:56px 0}
+  .sec-sub{margin-bottom:24px}
+  .card.fold{display:none}
+  .show-all:not([hidden]){display:flex;justify-content:center;width:100%;margin-top:18px;color:var(--ink);font:500 16px var(--sans);cursor:pointer}
+  /* one swipeable row each for the filters and the side projects */
+  .filters,#sideCards{overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*clamp(16px,4vw,40px));padding-inline:clamp(16px,4vw,40px);scroll-padding-inline:clamp(16px,4vw,40px)}
+  .filters{flex-wrap:nowrap;margin-bottom:14px;padding-block:6px}
+  .filters button{flex:none}
+  #sideCards{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(82%,320px);gap:14px;padding-block:6px 20px;scroll-snap-type:x mandatory}
+  #sideCards .card{scroll-snap-align:start}
+  #sideCards .art{aspect-ratio:16/7}
+  .deck-bar{display:block;height:2px;background:var(--line)}
+  .deck-bar i{display:block;height:100%;background:var(--copper2);transform-origin:0 50%}
+  /* folded text */
+  .xp-btn{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;padding:0;border:0;background:none;color:var(--copper);font:500 16px var(--sans);text-align:left;cursor:pointer}
+  .xp-btn::after{content:"";width:9px;height:9px;margin:-4px 5px 0 0;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .175s cubic-bezier(.24,1,.4,1)}
+  .xp-btn[aria-expanded=true]::after{transform:translateY(4px) rotate(-135deg)}
+  .xp{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .41s cubic-bezier(.24,1,.4,1),visibility .41s}
+  .xp.open{grid-template-rows:1fr;visibility:visible}
+  .xp>*{overflow:hidden;min-height:0}
+  .sheet .xp h3{display:none}
+  .roles{gap:12px}
+  .rcard{padding:16px 18px 8px}
+  .rcard .org,.rcard .before{margin-bottom:0}
+  .rcard .xp ul{margin:0}
+  .rcard .xp li:last-child{margin-bottom:10px}
 }

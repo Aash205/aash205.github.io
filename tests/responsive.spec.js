@@ -26,7 +26,8 @@ for (const [width, height] of VIEWPORTS) {
         if (document.documentElement.scrollWidth > vw) out.push(`page scrolls to ${document.documentElement.scrollWidth}`);
         for (const e of document.querySelectorAll('body *')) {
           // the 3D canvas bleeds past its box by design; SVG internals follow their svg
-          if (e.closest('.hero-3d canvas, svg *') || !e.checkVisibility({ visibilityProperty: true })) continue;
+          // the filters and side projects are rows you swipe on a phone
+          if (e.closest('.hero-3d canvas, svg *') || e.closest('.filters *, #sideCards *') && getComputedStyle(e.closest('.filters, #sideCards')).overflowX === 'auto' || !e.checkVisibility({ visibilityProperty: true })) continue;
           const r = e.getBoundingClientRect();
           if (r.width && (r.left < -1 || r.right > vw + 1)) out.push(`${e.tagName}.${e.className} ${r.left | 0}..${r.right | 0}`);
         }
@@ -46,7 +47,8 @@ for (const [width, height] of VIEWPORTS) {
           const t = range.getBoundingClientRect();
           for (let a = e; a && a !== document.body; a = a.parentElement) {
             const box = a.getBoundingClientRect(), s = getComputedStyle(a);
-            const clips = s.overflowX !== 'visible' && s.overflowX !== 'auto';
+            if (s.overflowX === 'auto') break; // a row you swipe: what is past its edge can be reached
+            const clips = s.overflowX !== 'visible';
             if ((a === e && s.display !== 'inline') || clips) {
               if (t.right > box.right + 1.5 || t.left < box.left - 1.5) { out.push(`"${e.textContent.trim().slice(0, 40)}" in ${a.tagName}.${a.className}: text ${t.left | 0}..${t.right | 0}, box ${box.left | 0}..${box.right | 0}`); break; }
             }
@@ -165,6 +167,7 @@ test('pictures load and the page logs no errors', async ({ page }) => {
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
+  await page.click('#showAll');
   for (const img of await page.locator('main img').all()) {
     await img.scrollIntoViewIfNeeded();
     await expect.poll(() => img.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
@@ -190,7 +193,7 @@ test('no sideways overflow at any width between the breakpoints', async ({ page 
   for (let width = 320; width <= 1600; width += 40) {
     await page.setViewportSize({ width, height: 800 });
     const bad = await page.evaluate(() => [...document.querySelectorAll('header *, main *, footer *')]
-      .filter(e => !e.closest('.hero-3d canvas, svg *') && e.checkVisibility({ visibilityProperty: true }))
+      .filter(e => !e.closest('.hero-3d canvas, svg *') && !(e.closest('.filters *, #sideCards *') && getComputedStyle(e.closest('.filters, #sideCards')).overflowX === 'auto') && e.checkVisibility({ visibilityProperty: true }))
       .filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1); }).map(e => e.tagName + '.' + e.className));
     expect(bad, `at ${width}`).toEqual([]);
   }
@@ -269,6 +272,71 @@ test.describe('touch', () => {
     await expect(note).toContainText('See');
     await expect(note).toBeInViewport();
   });
+});
+
+test.describe('shorter phone page', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const shown = page => page.locator('#cards .card:visible');
+
+  test('projects start with two and expand, also with filters and skills', async ({ page }) => {
+    await open(page);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(11500);
+    const btn = page.locator('#showAll'), total = await page.locator('#cards .card').count();
+    await expect(shown(page)).toHaveCount(2);
+    await btn.tap();
+    await expect(shown(page)).toHaveCount(total);
+    await btn.tap();
+    await expect(shown(page)).toHaveCount(2);
+    await expect(page.locator('#projects h2')).toBeInViewport();
+    await page.locator('.filters button', { hasText: 'RTOS' }).tap();
+    const rtos = await page.locator('#cards .card:not(.hide)').count();
+    await expect(shown(page)).toHaveCount(rtos > 3 ? 2 : rtos);
+    await page.locator('.filters button').first().tap();
+    // a skill shows every matching project, not only the first two
+    await page.locator('.pin', { hasText: 'STM32' }).tap();
+    const hits = await page.locator('#cards .card.hit').count();
+    expect(hits).toBeGreaterThan(2);
+    await expect(shown(page)).toHaveCount(hits);
+  });
+
+  test('side projects swipe, and the line below follows', async ({ page }) => {
+    await open(page);
+    const deck = page.locator('#sideCards'), fill = () => page.locator('#deckBar i').evaluate(i => i.getBoundingClientRect().width / i.parentElement.clientWidth);
+    await deck.scrollIntoViewIfNeeded();
+    expect(await fill()).toBeLessThan(.5);
+    await deck.evaluate(d => d.scrollTo({ left: d.scrollWidth, behavior: 'instant' }));
+    await expect(deck.locator('.card').last()).toBeInViewport();
+    await expect.poll(fill).toBeGreaterThan(.98);
+  });
+
+  test('roles unfold from their button and from the timeline', async ({ page }) => {
+    await open(page);
+    const list = i => page.locator(`#role${i} ul`);
+    await expect(list(0)).toBeVisible();
+    await expect(list(1)).toBeHidden();
+    await page.locator('#role1 .xp-btn').tap();
+    await expect(list(1)).toBeVisible();
+    await page.locator('.pulse').nth(1).tap();
+    await expect(list(0)).toBeHidden();
+    await expect(list(1)).toBeVisible();
+  });
+
+  test('a device set to less motion can still play the animations', async ({ page }) => {
+    await open(page);
+    await page.getByRole('button', { name: 'Play animations' }).tap();
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'on');
+    await expect(page.locator('#runLbl')).toHaveText('RUN');
+    await page.getByRole('button', { name: 'Turn them off' }).tap();
+    await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'on');
+  });
+});
+
+test('desktop shows every project, role and feature without folding', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  await expect(page.locator('#cards .card:visible')).toHaveCount(await page.locator('#cards .card').count());
+  await expect(page.locator('#showAll')).toBeHidden();
+  for (const x of await page.locator('.xp').all()) await expect(x).toBeVisible();
 });
 
 test('on tablets the scope fills its panel and its readout stays off the traces', async ({ page }) => {
