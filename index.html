@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <script>
 /* Dark unless the visitor has chosen light; motion=on if they asked for animations; set before paint */
 try{if(localStorage.getItem('as-motion')==='on')document.documentElement.dataset.motion='on'}catch(e){}
@@ -147,6 +147,7 @@ try{if(localStorage.getItem('as-motion')==='on')document.documentElement.dataset
   <div class="wrap">
     <h2 class="sec-title">Side projects</h2>
     <p class="sec-sub">Smaller builds I made alongside my main work, from health and water quality to outdoor safety.</p>
+    <div class="deck-nav"><button type="button" id="deckNext" aria-controls="sideCards">Scroll right for more</button><span id="deckCount"></span></div>
     <div class="cards small" id="sideCards" role="group" aria-label="Side projects"></div>
     <div class="deck-bar" id="deckBar" aria-hidden="true"><i></i></div>
   </div>
@@ -212,6 +213,6 @@ try{if(localStorage.getItem('as-motion')==='on')document.documentElement.dataset
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" defer></script>
-<script src="main.js?v=12" defer></script>
+<script src="main.js?v=13" defer></script>
 </body>
 </html>

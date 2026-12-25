@@ -787,10 +787,23 @@ safe('projects', () => {
   $('#sideCards').innerHTML = SIDE_PROJECTS.map((f, i) => `<article class="card rv">
     <div class="art placeholder-art"><svg viewBox="0 0 100 60" aria-hidden="true"><rect x="30" y="14" width="40" height="30" rx="4"/><circle cx="50" cy="29" r="8"/><path d="M38 14l4-6h16l4 6"/></svg><span>Photo coming soon</span></div>
     <div class="body"><div class="ref">S${i + 1} · Side project</div><h3>${f.name}</h3><p>${f.text}</p><ul class="tags">${f.tags.map(t => `<li>${t}</li>`).join('')}</ul></div></article>`).join('');
-  // phones swipe through the side projects; the line below shows how far along they are
+  // phones show one side project at a time (two when wide); the button and the line below show there are more
   const deck = $('#sideCards'), fill = $('#deckBar i');
-  const along = () => { fill.style.transform = `scaleX(${Math.min(1, (deck.scrollLeft + deck.clientWidth) / deck.scrollWidth)})`; };
-  deck.addEventListener('scroll', along, { passive: true }); const deckRO = new ResizeObserver(along); deckRO.observe(deck);
+  const deckNext = $('#deckNext');
+  const deckStep = () => { const [a, b] = deck.children, step = b.offsetLeft - a.offsetLeft || deck.clientWidth; return { step, per: Math.max(1, Math.round(deck.clientWidth / step)) }; };
+  const along = () => { fill.style.transform = `scaleX(${Math.min(1, (deck.scrollLeft + deck.clientWidth) / deck.scrollWidth)})`;
+    const { step, per } = deckStep(), n = SIDE_PROJECTS.length, first = Math.round(deck.scrollLeft / step) + 1, last = Math.min(n, first + per - 1);
+    $('#deckCount').textContent = `${per > 1 ? `${first} to ${last}` : first} of ${n}`;
+    deckNext.textContent = last >= n ? 'Back to the first' : 'Scroll right for more';
+    deckNext.parentElement.classList.toggle('end', last >= n);
+  };
+  deck.addEventListener('scroll', along, { passive: true });
+  // cards wait off screen, so show them all once the row moves instead of fading each one in mid-swipe
+  deck.addEventListener('scroll', () => $$('.card', deck).forEach(c => c.classList.add('in')), { passive: true, once: true });
+  deckNext.addEventListener('click', () => {
+    const { step, per } = deckStep();
+    deck.scrollTo({ left: deckNext.parentElement.classList.contains('end') ? 0 : deck.scrollLeft + step * per, behavior: reduce ? 'instant' : 'smooth' });
+  }); const deckRO = new ResizeObserver(along); deckRO.observe(deck);
   wrap.addEventListener('click', e => {
     const b = e.target.closest('.more-btn'); if (!b) return;
     const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); b.textContent = o ? 'Less detail' : 'More detail'; b.previousElementSibling.classList.toggle('open', o);

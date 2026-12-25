@@ -309,6 +309,20 @@ test.describe('shorter phone page', () => {
     await expect.poll(fill).toBeGreaterThan(.98);
   });
 
+  test('side projects show one whole card at a time', async ({ page }) => {
+    await open(page);
+    const cards = page.locator('#sideCards .card'), next = page.locator('#deckNext'), n = await cards.count();
+    const seen = () => cards.evaluateAll(cs => cs.map(c => c.getBoundingClientRect()).map((r, i) => r.right > 0 && r.left < innerWidth ? i : -1).filter(i => i >= 0));
+    await next.scrollIntoViewIfNeeded();
+    for (let i = 0; i < n; i++) {
+      await expect.poll(seen).toEqual([i]);
+      await expect(page.locator('#deckCount')).toHaveText(`${i + 1} of ${n}`);
+      await expect(next).toHaveText(i < n - 1 ? 'Scroll right for more' : 'Back to the first');
+      await next.tap();
+    }
+    await expect.poll(seen).toEqual([0]);
+  });
+
   test('roles unfold from their button and from the timeline', async ({ page }) => {
     await open(page);
     const list = i => page.locator(`#role${i} ul`);
