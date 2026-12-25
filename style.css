@@ -171,15 +171,8 @@ figure{margin:0}
 .ic b{font:700 22px var(--mono);letter-spacing:.02em}
 .ic span{font:13px var(--mono);color:#93a59c;margin-top:8px}
 .ic em{font-style:normal;font:12px var(--mono);color:var(--copper2);margin-top:20px}
-@media(max-width:760px){
-  .pinout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .ic{grid-column:1/-1;min-height:150px;margin-bottom:8px}
-  .side{padding:0}
-  .pin .leg{width:22px}
-  .side.l .grp{padding-right:32px}.side.r .grp{padding-left:32px}
-  .pin{font-size:13px;gap:4px}
-  .pin .num{display:none}
-}
+.pgrp,.pads{display:contents}
+.gnote{display:none}
 
 /* Projects */
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}
@@ -243,13 +236,6 @@ figure{margin:0}
 .edu-card h3,.paper h3{font-size:clamp(20px,2.4vw,26px)}
 .yrs{font:500 14px var(--mono);color:var(--mute)}
 .school{color:var(--copper);font-weight:500}
-.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 24px;align-items:center;margin:20px 0 24px}
-.score-num{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-.score-num b{font-size:48px;line-height:1;letter-spacing:-.02em}
-.score-num span{color:var(--mute);font-size:16px}
-.score-bar{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
-.score-bar i{height:14px;border-radius:4px;background:linear-gradient(90deg,var(--copper) var(--f,100%),color-mix(in srgb,var(--ink) 14%,var(--card)) var(--f,100%))}
-@media(max-width:520px){.score{grid-template-columns:minmax(0,1fr)}}
 .paper{display:flex;flex-direction:column;align-items:flex-start;box-shadow:var(--shadow);border-radius:var(--r);padding:clamp(22px,4vw,36px);background:var(--card);border:1px solid var(--line)}
 .paper .tag{font:600 12px var(--mono);color:var(--copper)}
 .paper .tag{font-size:14px;margin-bottom:10px}
@@ -326,7 +312,6 @@ figure{margin:0}
 .pinbar button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:500 14px var(--sans)}
 .pinmsg{margin:18px 0 0;font-size:15px;color:var(--mute);text-align:center}
 .card.hit,.rcard.hit{box-shadow:var(--shadow),0 0 0 2px var(--copper2),0 0 30px -8px var(--copper2)}
-.card.dim,.rcard.dim{opacity:.38;filter:saturate(.4)}
 .card:hover{box-shadow:var(--shadow),0 0 0 1px var(--copper)}
 .tags li{transition:background .2s,color .2s,box-shadow .2s}
 .tags li:hover,.tags li.on{background:var(--copper);color:var(--bg);box-shadow:0 0 12px -2px var(--copper2)}
@@ -346,7 +331,6 @@ figure{margin:0}
 .pin .nm{overflow-wrap:anywhere}
 @media(min-width:1500px){.hero h1{font-size:112px}.hero-3d{max-height:700px}}
 @media(max-width:1000px) and (min-width:761px){.pin{font-size:13.5px}.pin .leg{width:36px}.side.l .grp{padding-right:46px}.side.r .grp{padding-left:46px}}
-@media(max-width:760px){.ic .rd{max-width:none}}
 @media(max-width:480px){
   .hero h1{font-size:44px}
   .cta .btn{flex:1 1 auto;justify-content:center}
@@ -393,7 +377,11 @@ figure{margin:0}
 @media(max-width:480px){.hint{bottom:-20px}.hero-3d{margin-bottom:24px}.scope-ctrl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.ch.stop{grid-column:span 2;margin:0}}
 main{overflow-x:clip}
 .edu-card{display:flex;flex-direction:column}
-.edu-card .score{margin-block:auto;padding-block:24px}
+.edu-card .features{padding-top:24px}
+.hint,h1,h2,h3{text-wrap:balance}
+p{text-wrap:pretty}
+a,button,.pin{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pin:active .nm{transform:scale(.97)}
 .edu-card .features{gap:14px}
 /* complete photos fill the frame; cut-outs keep .has-photo */
 .card .art.full-photo img{object-fit:cover;object-position:75% 50%;translate:none;scale:none}
@@ -426,4 +414,27 @@ main{overflow-x:clip}
   .hero h1{font-size:44px;margin-top:8px}
   .role{font-size:20px}
   .hint{top:100%;bottom:auto}
+}
+/* Skills on phones: chip on top, one trace running down through the groups, pins as pads.
+   Also for phones held sideways; main.js uses the same query */
+@media (max-width:760px),(max-width:960px) and (max-height:500px) and (orientation:landscape){
+  .pinout{grid-template-columns:minmax(0,1fr)}
+  .ic{order:-1;min-height:0;padding:30px 16px 20px}
+  .ic .rd,.pinmsg{display:none}
+  .side{display:block;padding:0}
+  .pgrp{display:block;position:relative;padding:24px 0 0 30px}
+  .pgrp::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:linear-gradient(var(--copper2),var(--copper2)) top/100% calc(var(--f,0)*100%) no-repeat var(--line)}
+  .side.r .pgrp:last-child::before{bottom:auto;height:34px}
+  .side.l .grp,.side.r .grp{position:relative;margin:0 0 10px;padding:0;text-align:left;font-size:14px;line-height:20px}
+  .grp::before{content:"";box-sizing:border-box;position:absolute;left:-28px;top:3px;width:14px;height:14px;border-radius:50%;border:3px solid var(--line);background:var(--bg2);transition:border-color .25s,box-shadow .25s}
+  .pgrp.on .grp::before{border-color:var(--copper2);box-shadow:0 0 10px -1px var(--copper2)}
+  .pads{display:flex;flex-wrap:wrap;gap:8px}
+  .pin .leg,.pin .num{display:none}
+  .pin .nm,.pin:hover .nm{display:flex;align-items:center;min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:14px}
+  .pin.lit .nm{background:var(--copper);border-color:var(--copper);color:var(--bg);box-shadow:none}
+  .pgrp:has(.lit) .grp::before{background:var(--copper2);border-color:var(--copper2)}
+  .gnote:not(:empty){display:block;margin:10px 0 0;font-size:15px;line-height:1.5;color:var(--mute)}
+  .gnote b{color:var(--ink)}
+  .gnote b::after{content:":"}
+  .gnote a{display:inline-block;padding:10px 0;margin:-10px 0;color:var(--copper);text-underline-offset:4px}
 }

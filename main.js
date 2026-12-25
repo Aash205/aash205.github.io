@@ -409,6 +409,8 @@ function initBoard() {
   /* pointer: tilt, drag to spin, point at a part */
   const tip = $('#partTip'), ray = new T.Raycaster(), ptr = new T.Vector2(), v3 = new T.Vector3();
   let tx = 0, ty = 0, rx = 0, ry = 0, yaw = 0, vel = 0, drag = null, hot = null;
+  let tap = null; // last touch on a part, for double tap
+  if (finePointer) $('.hint', host).textContent = 'Drag to spin. Click a part to go to its section.';
   const born = performance.now() / 1000;
   const pick = e => { const r = host.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width * 2 - 1) / PX, (1 - (e.clientY - r.top) / r.height * 2) / PY); ray.setFromCamera(ptr, cam); let o = ray.intersectObjects(parts, true)[0]?.object; while (o && !o.userData.name) o = o.parent; return o || null; };
   const setHot = p => { if (p === hot) return; hot = p; host.classList.toggle('hot', !!p); tip.hidden = !p; if (p) { tip.firstElementChild.textContent = p.userData.name; tip.lastElementChild.textContent = p.userData.info; } if (reduce) render(); };
@@ -423,7 +425,18 @@ function initBoard() {
     } else if (e.pointerType === 'mouse') setHot(pick(e));
   });
   host.addEventListener('pointerup', e => {
-    if (drag && !drag.moved) { const p = pick(e); if (p && (e.pointerType === 'mouse' || p === hot)) jump(p); else setHot(p); } // touch: first tap names it, second tap goes there
+    if (drag && !drag.moved) {
+      const p = pick(e);
+      if (e.pointerType === 'mouse') { if (p) jump(p); }
+      else {
+        // touch: one tap names the part, a double tap goes to its section. The part lifts after the
+        // first tap, so the second one is matched by position; a slow second tap on the part also counts.
+        const twice = tap && e.timeStamp - tap.t < 450 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 40;
+        const to = twice ? tap.p : p && p === hot ? p : null;
+        tap = p && !to ? { p, t: e.timeStamp, x: e.clientX, y: e.clientY } : null;
+        if (to) { setHot(null); jump(to); } else setHot(p);
+      }
+    } else tap = null;
     drag = null; host.classList.remove('grab');
   });
   host.addEventListener('pointercancel', () => { drag = null; host.classList.remove('grab'); });
@@ -624,7 +637,7 @@ safe('pinout', () => {
   const total = pins.length;
   let num = 0, back = total + 1, idx = 0;
   const side = (groups, cls, numFn) => `<div class="side ${cls}">${groups.map(([g, list]) =>
-    `<div class="grp">${g}</div>` + list.map(p => `<div class="pin" tabindex="0" role="button" aria-pressed="false" data-i="${idx++}"><span class="leg"><i></i></span><span class="num">${numFn()}</span><span class="nm">${esc(p.nm)}</span></div>`).join('')).join('')}</div>`;
+    `<div class="pgrp"><div class="grp">${g}</div><div class="pads" translate="no">` + list.map(p => `<div class="pin" tabindex="0" role="button" aria-pressed="false" data-i="${idx++}"><span class="leg"><i></i></span><span class="num">${numFn()}</span><span class="nm">${esc(p.nm)}</span></div>`).join('') + '</div><p class="gnote" aria-live="polite"></p></div>').join('')}</div>`;
   el.innerHTML = side(groupsL, 'l', () => ++num) +
     `<div class="ic" id="ic"><span class="dot"></span><b>AS-EMB</b><span>Embedded firmware engineer</span><span>${total}-pin package</span><div class="rd" id="icRd" aria-live="polite"></div></div>` +
     side(groupsR, 'r', () => --back);
@@ -643,7 +656,7 @@ safe('pinout', () => {
   function readout(p) {
     if (!p) {
       if (selPins().length) { const n = selHits().length; rd.innerHTML = `<b>${sel.size} pin${sel.size > 1 ? 's' : ''} lit</b><small>${n} matching item${n === 1 ? '' : 's'} highlighted below</small>`; }
-      else rd.innerHTML = '<small>Point at a pin to read it</small>';
+      else rd.innerHTML = '<small>Pick a pin to read it</small>';
       return;
     }
     const m = hits(p);
@@ -653,7 +666,7 @@ safe('pinout', () => {
   }
   function apply() {
     const sp = selPins(), H = new Set(selHits());
-    targets().forEach(t => { t.classList.toggle('hit', sp.length > 0 && H.has(t)); t.classList.toggle('dim', sp.length > 0 && !H.has(t)); });
+    targets().forEach(t => { t.classList.toggle('hit', sp.length > 0 && H.has(t)); });
     pinEls.forEach((e, i) => { e.classList.toggle('lit', sel.has(i)); e.setAttribute('aria-pressed', sel.has(i)); });
     const names = [...sel].map(i => pins[i].nm).join(', ');
     if (sp.length) {
@@ -664,7 +677,15 @@ safe('pinout', () => {
     } else { bar.hidden = true; msg.textContent = sel.size ? `Lit pins: ${names}. These are part of my everyday toolkit.` : ''; }
     readout(null);
   }
-  const clear = () => { sel.clear(); apply(); ic.classList.remove('live'); };
+  // phones: the answer appears under the group that was tapped, because the chip is off screen by then
+  const note = pe => {
+    $$('.gnote', el).forEach(n => { n.textContent = ''; });
+    if (!pe || !sel.has(+pe.dataset.i)) return;
+    const p = pins[+pe.dataset.i], m = hits(p), names = m.slice(0, 2).map(label).join('; ') + (m.length > 2 ? `; and ${m.length - 2} more` : '');
+    $('.gnote', pe.closest('.pgrp')).innerHTML = `<b>${esc(p.nm)}</b> ` + (m.length ? `${esc(names)}. <a href="${m[0].classList.contains('card') ? '#projects' : '#experience'}">See ${m.length > 1 ? 'them' : 'it'}</a>`
+      : p.kws.length ? 'In my toolkit, not in a listed project yet.' : 'Part of my everyday toolkit.');
+  };
+  const clear = () => { sel.clear(); note(null); apply(); ic.classList.remove('live'); };
   $('#pinClear').addEventListener('click', clear);
   msg.addEventListener('click', e => { if (e.target.id === 'pinClear2') clear(); });
   const enter = e => { const pe = e.target.closest('.pin'); if (!pe) return; ic.classList.add('live'); readout(pins[+pe.dataset.i]); };
@@ -672,10 +693,26 @@ safe('pinout', () => {
   el.addEventListener('focusin', enter);
   el.addEventListener('pointerleave', () => { ic.classList.toggle('live', sel.size > 0); readout(null); });
   el.addEventListener('focusout', e => { if (!el.contains(e.relatedTarget)) { ic.classList.toggle('live', sel.size > 0); readout(null); } });
-  const toggle = pe => { const i = +pe.dataset.i; if (sel.has(i)) sel.delete(i); else sel.add(i); apply(); readout(pins[i]); ic.classList.toggle('live', sel.size > 0); };
+  const toggle = pe => { const i = +pe.dataset.i; if (sel.has(i)) sel.delete(i); else sel.add(i); apply(); note(pe); readout(pins[i]); ic.classList.toggle('live', sel.size > 0); };
   el.addEventListener('click', e => { const pe = e.target.closest('.pin'); if (pe) toggle(pe); });
   el.addEventListener('keydown', e => { const pe = e.target.closest('.pin'); if (pe && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(pe); } });
   readout(null);
+
+  // phones: the trace fills down to a reading line as the page scrolls, lighting each group it reaches
+  const phone = matchMedia('(max-width:760px),(max-width:960px) and (max-height:500px) and (orientation:landscape)'), grps = $$('.pgrp', el), VIA = 34; // VIA: trace length down to a group's ring
+  let queued = false;
+  const trace = () => {
+    queued = false; if (!phone.matches) return;
+    const y = innerHeight * .6;
+    grps.map(g => g.getBoundingClientRect()).forEach((r, i) => {
+      const d = y - r.top, len = i === grps.length - 1 ? VIA : r.height;
+      grps[i].style.setProperty('--f', Math.max(0, Math.min(1, d / len)).toFixed(3));
+      grps[i].classList.toggle('on', d >= VIA);
+    });
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(trace); } };
+  addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue); el.addEventListener('click', queue);
+  trace();
 });
 
 /* ================= PROJECTS ================= */

@@ -214,6 +214,63 @@ test('sideways phones keep the hint text off the 3D board', async ({ page }) => 
   }
 });
 
+test.describe('touch', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('double tapping the MCU goes to Skills, a single tap only names it', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.hero-3d')).toHaveClass(/ready/);
+    await expect(page.locator('.hint')).toContainText('Double tap');
+    const b = await page.locator('.hero-3d').boundingBox();
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+    await page.touchscreen.tap(x, y);
+    await expect(page.locator('#partTip')).toContainText('Microcontroller');
+    await page.waitForTimeout(600);
+    expect(new URL(page.url()).hash).toBe('');
+    await page.touchscreen.tap(b.x + 5, b.y + 5); // empty corner: deselect
+    await expect(page.locator('#partTip')).toBeHidden();
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+    await expect(page).toHaveURL(/#skills$/);
+    await expect(page.locator('#skills h2')).toBeInViewport();
+  });
+
+  test('the skills trace lights up group by group while scrolling, and back', async ({ page }) => {
+    await open(page);
+    const lit = page.locator('.pgrp.on'), all = await page.locator('.pgrp').count();
+    const to = i => page.locator('.pgrp').nth(i).evaluate(g => scrollTo({ top: g.getBoundingClientRect().top + scrollY - innerHeight * .6 + 40, behavior: 'instant' }));
+    await expect(lit).toHaveCount(0);
+    await to(2);
+    await expect(lit).toHaveCount(3);
+    await to(all - 1);
+    await expect(lit).toHaveCount(all);
+    await to(0);
+    await expect(lit).toHaveCount(1);
+  });
+
+  test('tapping a skill shows where it was used, in the same group', async ({ page }) => {
+    await open(page);
+    const group = page.locator('.pgrp', { hasText: 'Microcontrollers' }), pin = group.locator('.pin').first(), note = group.locator('.gnote');
+    await pin.tap();
+    await expect(note).toContainText('Insulin Pump Firmware');
+    await expect(note).toBeInViewport();
+    // matching projects are outlined; the others stay fully readable
+    await expect(page.locator('#cards .card.hit').first()).toBeAttached();
+    expect(await page.locator('#cards .card').evaluateAll(cs => cs.map(c => getComputedStyle(c).opacity))).not.toContain('0.38');
+    await pin.tap();
+    await expect(note).toBeHidden();
+  });
+
+  test('a sideways phone also shows the answer next to the tapped skill', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await open(page);
+    const group = page.locator('.pgrp', { hasText: 'Interfaces' }), note = group.locator('.gnote');
+    await group.locator('.pin', { hasText: 'UART' }).tap();
+    await expect(note).toContainText('See');
+    await expect(note).toBeInViewport();
+  });
+});
+
 test('on tablets the scope fills its panel and its readout stays off the traces', async ({ page }) => {
   for (const width of [861, 900, 1024, 1120]) {
     await page.setViewportSize({ width, height: 900 });
